@@ -5,7 +5,7 @@ Her revizyon mesajındaki bağlayıcı kararlar burada, **mesaj gönderilmeden �
 <!--
 Kayıt biçimi:
 
-## <BİRİM veya kapsam>, <tur n | dar kontrol sonrası | son okuma sonrası | bütünlük sonrası> (GG.AA.YYYY SS:DD)
+## <BİRİM veya kapsam>, <ön düzeltme | tur n | dar kontrol sonrası | son okuma sonrası | bütünlük sonrası> (GG.AA.YYYY SS:DD)
 1. Kritikler: hepsi; … (bulgu kodu → karar, kapsam kaydı aynen)
 2. Önemli bulgular: hepsi / şu kodlar itiraza açık: …
 3. Denetçiler ayrıştı: <kod> ile <kod>; seçim … çünkü …

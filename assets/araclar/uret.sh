@@ -52,9 +52,11 @@ while [ $# -gt 0 ]; do
     --pdf-yok) PDF=0; shift ;;
     --word-yok) WORD=0; PDF=0; shift ;;
     --tarih|--taslak-notu|--ayar)
-      if [ $# -lt 2 ] || [ "${2#--}" != "$2" ]; then echo "HATA: $1 bir değer bekliyor." >&2; exit 2; fi
+      if [ $# -lt 2 ] || [ "${2#--}" != "$2" ]; then
+        echo "HATA: $1 bir değer bekliyor." >&2; bildir "Hiçbir çıktı üretilmedi — Neden: $1 seçeneği değersiz verildi. Yapılabilecek: değeri ekleyip yeniden çalıştırın (README.md)."; dur 2
+      fi
       NODE_ARGS+=("$1" "$2"); shift 2 ;;
-    *) echo "Bilinmeyen seçenek: $1" >&2; exit 2 ;;
+    *) echo "Bilinmeyen seçenek: $1" >&2; bildir "Hiçbir çıktı üretilmedi — Neden: bilinmeyen seçenek ($1). Yapılabilecek: README.md'deki seçeneklerle yeniden çalıştırın."; dur 2 ;;
   esac
 done
 WORD_ISTENDI=$WORD
@@ -135,7 +137,7 @@ if [ "$WORD" = 1 ]; then
     echo "Word: $ISLEM (büyük belgelerde birkaç dakika sürebilir)…"
     # Süre sınırı saniye cinsinden; 72 bin kelime ve 860 dipnotluk bir tez bu Mac'te yaklaşık 23 dakika sürdü.
     WORD_SURE="${TEZ_WORD_SURE:-3600}"; case "$WORD_SURE" in ''|*[!0-9]*) WORD_SURE=3600 ;; esac
-    WSONUC="$(perl -e 'alarm shift; exec @ARGV' "$WORD_SURE" osascript "$ARACLAR/word_guncelle_pdf.applescript" "$WTMP/belge.docx" "$HEDEF_PDF" 2>&1)"
+    WSONUC="$(perl -e 'alarm shift; exec @ARGV' "$WORD_SURE" osascript "$ARACLAR/word_guncelle_pdf.applescript" "$WTMP/belge.docx" "$HEDEF_PDF" "$WORD_SURE" 2>&1)"
     WKOD=$?
     if [ $WKOD -eq 0 ]; then
       cp "$WTMP/belge.docx" "$DOCX"

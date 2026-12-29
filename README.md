@@ -16,7 +16,7 @@ Skill, 72 bin kelimelik gerçek bir hukuk incelemesi yazılırken geliştirildi;
 **Yapar**
 - Çalışmayı, her biri bir öneriyle gelen sorularla netleştirir: tür, disiplin, kurum veya dergi, atıf sistemi, hacim, kota, kaynak erişimi.
 - Ortamı yoklar ve neyin var olduğunu, neyin eksik olduğunu, bunun çıktıya etkisini baştan söyler. Eksik araç işi durdurmaz.
-- Metni birimlere böler, yazarları ve denetçileri ayrı oturumlarda veya alt ajanlarda çalıştırır, revizyon kararlarını yazıya geçirir.
+- Metni birimlere böler, yazarları ve denetçileri ayrı ajanlar olarak çalıştırır, revizyon kararlarını yazıya geçirir. Yazarla doğrudan konuşmak isterseniz masaüstü uygulamasında onu ayrı bir oturumda da açabilir.
 - Kaynak, yazar, sayfa, DOI veya sayı uydurmayı yasaklar; her atfın erişim düzeyini (tam metin, özet, künye) kaydeder.
 - Yapamadığını gizlemez: erişilemeyen kaynakları, ertelenen denetimleri ve geçici biçim kurallarını kullanıcıya ve teslim notuna yazar.
 - İsteğe bağlı araçlarla birim dosyalarını mekanik olarak denetler, künyeleri Crossref ve PubMed'den doğrular, kurum veya dergi biçiminde Word ve PDF üretir.
@@ -80,7 +80,7 @@ references/protokol.md        protokol (aşamalar, kalıcı kurallar, hafif mod,
 references/sablonlar/         yazar, kaynak, alan, yöntem, süreç, bütünlük, örneklem, son okuma, hakem şablonları
 references/iskeletler/        yönetim dosyası iskeletleri (proje tanımı, ilerleme, karar defteri …)
 assets/araclar/               isteğe bağlı araçlar: süreç denetimi, künye doğrulama, Word/PDF üretimi ve doğrulaması
-evals/                        test senaryoları (skill-creator biçimi)
+evals/                        skill'in davranış senaryoları (skill-creator biçimi)
 ```
 
 ## Nasıl sınandı
@@ -88,7 +88,7 @@ evals/                        test senaryoları (skill-creator biçimi)
 - **Gerçek proje:** Protokolün ilk sürümleri 72 bin kelimelik, 860 dipnotlu bir hukuk incelemesinde kullanıldı. Word aracı aynı projeyi gerçek Microsoft Word ile 42/42 doğrulamayla üretti.
 - **Pilot:** Aynı görev tanımıyla iki modelin yazdığı birer Giriş, kör kaynak ve alan denetiminden, ayrıca Codex ve Gemini değerlendirmesinden geçti. Akıcı metnin her zaman doğru metin olmadığı burada görüldü; ders protokole yazıldı.
 - **Gözden geçirme:** Skill kendi karar ağacını "grilling" yöntemiyle sorguladı; Codex ve Gemini bağımsız inceleme yaptı; bulgular düzeltildi.
-- **Zorlama testleri:** Araçlar bozuk, eksik ve kötü niyetli girdilerle denendi. Süreç betiği için 98 durum, künye aracı için internetli ve internetsiz denemeler, Word aracı için numaralı, yazar–tarih (APA, Harvard, Chicago) ve dipnotlu örnekler.
+- **Otomatik testler:** Araçlar 236 testle sınanır: bozuk ve eksik girdiler, çıkış kodları, numaralı, yazar–tarih ve dipnotlu Word üretimi. Testler kurulumla gelmez, deponun [`testler` dalında](https://github.com/drmehmetfarukucum/hakemli/tree/testler) durur.
 - **Gerçek Word:** Word açıkken ve kapalıyken normal üretim, zaman aşımı ve otomasyon izni reddi gerçek Word ile denendi.
 
 ## Sınırlar
@@ -97,6 +97,8 @@ evals/                        test senaryoları (skill-creator biçimi)
 - Word ve PDF adımı macOS ve Microsoft Word gerektirir; yoksa Markdown ve `.docx` üretilir.
 - Künye aracı yalnız DOI ve PMID'si olan künyeleri doğrular; Türkçe dergiler, kitaplar ve mevzuat kaynak denetçisine kalır.
 - Yazar–tarih etiketi künyeden çıkarılır; APA, Vancouver ve kurum yazarı biçimleri dışındaki künyeler için elle etiket gerekir.
+- **Yapay zekâ kullanımının kuralı kuruma ve dergiye göre değişir.** YÖK'ün 2024 tarihli etik rehberi, kullanımın hipotez geliştirme, tartışma, yorumlama ve uygulama aşamalarını içermemesi gerektiğini söyler; yapay zekâ kullanılan bölümlerin yöntemde açıklanmasını da gerekli görür. Skill bunu baştan söyler, kullanımı kaydeder ve teslimde bir beyan taslağı verir. Hangi bölümleri kendiniz yazacağınıza siz karar verirsiniz; metnin sorumluluğu da size aittir.
+- Yazarlar ve denetçiler sohbetinize bağlı çalışır. Yazım veya denetim sürerken sohbeti kapatırsanız iş yarım kalır; yeni sohbette başka bir yazar dosyadaki son durumdan sürdürür.
 - Uzun çalışmalar haftalık kullanım kotasının önemli bir kısmını tüketebilir; skill kotayı ölçer ve eşikte durur.
 
 ## Güvenlik

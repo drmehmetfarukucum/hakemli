@@ -13,7 +13,7 @@ Kayıt biçimi:
 - **Gerekçe:** …
 - **Etkilenen:** birimler veya "Bütün birimler"
 
-Kabul kaydı (C bölümü) başlığı "<BİRİM> kabul" ifadesini içerir; süreç betiği kabulü bu ifadeyle arar.
+Kabul kaydı (C bölümü) başlığı "<BİRİM> kabul" ifadesini içerir; süreç betiği kabulü kayıt başlıklarında bu ifadeyle arar.
 Örnek başlık: "### K-0xx — B2a kabul: bağlayıcı sonuçlar"
 -->
 

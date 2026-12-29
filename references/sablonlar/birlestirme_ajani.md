@@ -2,7 +2,7 @@
 
 ## Ne zaman, kim
 
-- Birleştirme kapısı geçildikten sonra (kaynak fark kontrolü, bağımsız son okuma, süreç denetimi; protokol § 1 E-20).
+- Birleştirme kapısı geçildikten sonra (kaynak fark kontrolü, bağımsız son okuma, süreç denetimi; protokol § 1 E.21).
 - Alt ajan. İçeriği yeniden yazmaz; yalnız birleştirir, bağlar ve biçimi tamamlar. Ana metne yalnız o dokunur; aynı anda başka yazar ana metni değiştirmez.
 - Sonra orkestratör satır karşılaştırmasıyla bölüm dışındaki her değişikliği listeler; ardından bütünlük ve örneklem denetimi gelir.
 
@@ -34,7 +34,7 @@
 2. **Okuyucu dili:** Kaynak kontrolü ve araştırma notunda sürece yazılmış ifadeleri ("denetçi", "tur 2", "orkestratöre") okuyucu diline çevir; çevirdiklerini raporda listele.
 3. **Atıflar ({{ATIF_SISTEMI}}):**
    - *Dipnot:* Bütün birim dipnot tanımlarını dosyanın sonuna, mevcut tanımlardan sonra, birim sırasıyla ekle. **Etiketleri değiştirme.** Her işaretin bir tanımı, her tanımın bir işareti olsun. Daha önce tam künyeyle verilmiş kaynakların yeni ilk atıflarını kısa atfa çevir; sayfa, tablo ve madde bilgisini koru.
-   - *Anahtar:* `[@anahtar]` atıflarını **çevirme**; ana metinde anahtar olarak kalır, numara veya yazar–tarih etiketi yalnız Word çıktısında üretilir. Her anahtarın ana kaynakçada `- [@anahtar] Künye` biçiminde tek bir karşılığı olduğunu betikle sına; eşleşmeyen anahtarı uydurma, raporda listele.
+   - *Anahtar:* `[@anahtar]` atıflarını **numaraya veya yazar–tarih etiketine çevirme**; ana metinde anahtar olarak kalır, etiket yalnız Word çıktısında üretilir. Her anahtarın ana kaynakçada `- [@anahtar] Künye` biçiminde tek bir karşılığı olduğunu betikle sına; eşleşmeyen anahtarı uydurma, raporda listele. Aynı eser iki birimde ayrı anahtar aldıysa (DOI veya PMID aynı ya da künye aynı) `kaynak_kaydi.md`'deki anahtarı, orada yoksa metinde ilk geçeni bırak; ötekini ana metinde ve kaynakçada onunla değiştir, değiştirdiklerini raporda listele.
 4. **Kaynakça:** Birim kaynakçalarını ana kaynakçaya ekle. Mevcut kategorileri koru. Tekilleştir; birebir veya anlamca aynı künyeleri birleştir; DOI veya ISBN'i farklı iki künyeyi birleştirme. Şüpheli eşleşmeleri birleştirme, raporda listele. `kaynak_kaydi.md`'ye yazma: eklenecek yeni kayıtları ve "Birim" sütunu güncellemelerini raporunun ayrı bir başlığında listele; orkestratör işler.
 5. **Kısaltmalar:** Metinde gerçekten kullanılan yeni kısaltmaları tabloya ekle; kullanılmayanı ekleme.
 6. **İçindekiler, ilerleme ve durum:** Bölümün İçindekiler girişlerini gerçek başlıklarla güncelle; diğer bölümlerin planı aynen kalsın. Ana metindeki ilerleme tablosunu ve "Çalışma durumu" satırını güncelle.

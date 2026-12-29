@@ -3,16 +3,18 @@
 -- istenirse PDF olarak da kaydeder. uret.sh tarafından Word'ün kendi kapsayıcı klasöründeki geçici bir
 -- kopya üzerinde çalıştırılır (Word'ün dosya erişim izni penceresi açmaması için).
 -- Word'ün uyarı ayarı (display alerts) iş bitince, hata olsa da, önceki değerine döndürülür.
--- Kullanım: osascript word_guncelle_pdf.applescript <docx_yolu> <pdf_yolu veya ->
+-- Kullanım: osascript word_guncelle_pdf.applescript <docx_yolu> <pdf_yolu veya -> [süre sınırı, sn; vars. 3600]
 
 on run argv
 	set docxPath to item 1 of argv
 	set pdfPath to item 2 of argv
+	set sureSn to 3600
+	if (count of argv) > 2 then set sureSn to (item 3 of argv) as integer
 	set f to POSIX file docxPath
 	tell application "Microsoft Word" to set eskiUyari to display alerts
 	set d to missing value
 	try
-		with timeout of 1800 seconds
+		with timeout of sureSn seconds
 			tell application "Microsoft Word"
 				set display alerts to alerts none
 				open f

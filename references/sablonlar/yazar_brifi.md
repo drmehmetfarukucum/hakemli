@@ -2,9 +2,9 @@
 
 ## Ne zaman, kim
 
-- Her iş birimi için bir brif: `{{CK}}/_yonetim/brifler/{{BIRIM}}.md`. Yazar oturumuna veya yazar ajanına "`<yol>` dosyasını oku ve uygula" diye gönderilir.
+- Her iş birimi için bir brif: `{{CK}}/_yonetim/brifler/{{BIRIM}}.md`. Yazar ajanına "`<yol>` dosyasını oku ve uygula. Yazar adın: `<BİRİM>-yazar-1`." diye gönderilir. İşi yeni bir yazar devralıyorsa mesaj protokol § 6'daki "Devralma" kalıbıyla tamamlanır.
 - Brif yazılmadan önce karar defterindeki asıl yer kayıtları (B bölümü) hazır olmalıdır. Eşzamanlı yazılacak birimlerin kesiştiği her konu için tek bir asıl yer belirlenir.
-- Oturum modelini değiştireceksen brifin başına "İlk turda yalnız 'hazırım' yaz." koy. Ayar sonraki turdan geçerlidir; ayarı doğruladıktan sonra brifi gönder.
+- Yalnız ayrı oturumdaki yazarda: Oturum modelini değiştireceksen brifin başına "İlk turda yalnız 'hazırım' yaz." koy. Ayar sonraki turdan geçerlidir; ayarı doğruladıktan sonra brifi gönder.
 - Revizyon mesajı aşağıdaki ikinci kalıptır. Kararlar önce `denetim/revizyon_kararlari.md`'ye yazılır, sonra gönderilir.
 
 ## Doldurulacaklar
@@ -63,7 +63,7 @@
 5. Tekrar değil sentez; atıf çoğunlukla metin içi bölüm göndermesidir.
 
 **Özet ve Abstract**
-0. Çıktı `bolumler/Oz_abstract.md` (Word aracı bu adı bekler; `bicim.oz_dosyasi`). Başlıklar bu sırayla ve aynen: `## Özet`, `## Anahtar Kelimeler`, `## Abstract`, `## Keywords`. Yalnız İngilizce özet isteyen dergide yalnız son ikisi yazılır (`bicim.ozet_dilleri: ["en"]`).
+0. Çıktı `bolumler/Oz_abstract.md` (Word aracı bu adı bekler; `bicim.oz_dosyasi`). Başlıklar bu sırayla ve aynen: `## Özet`, `## Anahtar Kelimeler`, `## Abstract`, `## Keywords`. Yalnız İngilizce özet isteyen dergide yalnız son ikisi yazılır (`bicim.ozet_dilleri: ["en"]`). Bu dosyaya birim kaynakçası, kaynak kontrolü ve devir notu yazılmaz; notların son yanıtındadır. Revizyonda "Denetim cevapları" tablosu dosyanın en sonuna, `#### Denetim cevapları (tur <n>)` başlığıyla yazılır; Word aracı bu kısmı basmaz.
 1. Kurum veya dergi sınırı (çoğunlukla 250 kelime), tek paragraf veya yapılandırılmış özet (Amaç, Yöntem, Bulgular, Sonuç) dergi kuralına göre.
 2. Sıra: konu ve araştırma sorusu, yöntem, ana sonuç, başlıca bulgular, öneriler. Yeni iddia, kaynak ve atıf yok; kanaat ile yerleşik bilgi ayrımı korunur.
 3. Anahtar kelimeler sayıca ve Türkçe–İngilizce eşleşir; sağlıkta mümkünse MeSH terimi.

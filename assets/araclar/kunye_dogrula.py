@@ -84,7 +84,7 @@ KISA_PARCA = 25                           # harf; bundan kısa parça tek başı
 ANAHTAR_SATIRI = re.compile(r"^\s*[-*+]\s+\[@([^\]\s;,]+)\]\s*(.*)$")
 DIPNOT_TANIMI = re.compile(r"^\[\^([^\]]+)\]:\s*(.*)$")
 DOI_URL = re.compile(r"https?://(?:dx\.)?doi\.org/\S+", re.I)
-DOI = re.compile(r"10\.\d{4,9}/[^\s\"'<>\[\]|`]+")
+DOI = re.compile(r"10\.\d{4,9}/(?:[^\s\"'<>\[\]|`]|<\d[^\s<>]*>)+")  # eski (SICI) DOI'ler "<1::AID…>" taşır
 PMID = re.compile(r"\bPMID\s*[:=]?\s*(\d{1,9})\b|pubmed\.ncbi\.nlm\.nih\.gov/(\d{1,9})"
                   r"|ncbi\.nlm\.nih\.gov/pubmed/(\d{1,9})", re.I)
 ISBN = re.compile(r"\bISBN\b", re.I)
@@ -271,7 +271,8 @@ def kunye_yili(parca):
     s = DOI.sub(" ", URL.sub(" ", parca))
     yil = r"(1[89]\d\d|20\d\d)"
     bu_yil = datetime.date.today().year
-    for desen in (rf"\({yil}[a-z]?(?:[,;][^)]*)?\)", rf"(?<!\d){yil}[a-z]?\s*;", rf"(?<!\d){yil}\s+(?:{AYLAR})"):
+    for desen in (rf"(?<![\d(]){yil}(?:\s+(?:{AYLAR})[a-z]*\.?(?:\s+\d{{1,2}})?)?\s*;\s*\d",  # Vancouver: "2020;12(3)"
+                  rf"\({yil}[a-z]?(?:[,;][^)]*)?\)", rf"(?<!\d){yil}[a-z]?\s*;", rf"(?<!\d){yil}\s+(?:{AYLAR})"):
         for m in re.finditer(desen, s, re.I):
             if int(m.group(1)) <= bu_yil + 1:
                 return int(m.group(1))

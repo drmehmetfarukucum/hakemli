@@ -27,8 +27,9 @@
 - **Atıf sistemi:** {{ATIF_SISTEMI}} <!-- dipnot / numaralı (Vancouver) / yazar–tarih (APA) -->
 - **Raporlama kılavuzu:** {{RAPORLAMA}}
 - **Ön kayıt ve etik:** {{ETIK}}
+- **Yapay zekâ kullanımı:** {{YZ_KULLANIMI}} <!-- kurumun veya derginin kuralı ve resmî kaynağı; hangi bölümleri kullanıcının yazacağı; beyanın yeri (yöntem, teşekkür, kapak mektubu, enstitü formu) -->
 - **Hedef hacim:** toplam {{TOPLAM_HACIM}}; birim başına `yazim_kilavuzu.md` § 6.2'de (tek kaynak).
-- **Durum tarihi:** {{DURUM_TARIHI}} <!-- verilerin, mevzuatın ve literatürün esas alındığı tarih -->
+- **Durum tarihi:** {{DURUM_TARIHI}} <!-- verilerin, mevzuatın ve literatürün esas alındığı tarih; önerilen: ön araştırmanın başladığı gün, son metinden önce güncellenir -->
 
 ## 3. Yöntem ve kaynaklar
 
@@ -41,7 +42,7 @@
 
 ## 4. İşleyiş
 
-- **Model ve akıl yürütme düzeyi:** {{MODEL}}
+- **Model ve akıl yürütme düzeyi:** {{MODEL}} <!-- yazar ve denetçi için ayrı; yazarlar ajan (varsayılan) veya kullanıcı istediyse ayrı oturum (protokol § 6) -->
 - **Kota kuralı:** {{KOTA}} <!-- Aşama 0'da ölçülen haftalık kullanım (saatiyle) ve eşik. Önerilen: gönderimde bekleme, yalnız onay noktalarında dur; eşiğe gelince dur, rapor ver, onay bekle. Eşik önce dolan haftalık sayaca uygulanır; 5 saatlik pencere %90'ı geçince yeni dalga yok (protokol Tur 4, madde 10). -->
 - **Onay noktaları:** {{ONAY}}
 - **Okuma sınırlarının yeri:** {{SINIRLILIKLAR}}
@@ -49,7 +50,10 @@
 - **Türkçe dil cilası:** {{DIL_CILASI}} <!-- protokol Tur 4 madde 15: "yazar teslimden önce `aynen` ile uygular" / "uygulanmaz" -->
 - **Araç paketi:** {{ARAC_PAKETI}} <!-- istendi / istenmedi (Aşama 0 kararı); kurulumda kopyalandıysa yanına "kopyalandı" -->
 - **Ortam profili:** {{ORTAM}} <!-- protokol Aşama 0, "Ortam profili": istemci (masaüstü uygulaması / CLI); düzey (temel / önerilen / genişletilmiş); var olan araçlar ve erişimler; eksikler, kullanılan yedekler (§ I) ve her eksiğin çıktıya etkisi. Eksikler teslim notunun "Bilinen sınırlar" bölümüne taşınır. -->
-- **Varsayılan politikalar:** {{POLITIKALAR}} <!-- protokol Aşama 0'daki listeden; kullanıcının değiştirdikleri işaretli: ayrı kök klasör, "devam et"in kapsamı, kişisel sağlık verisi, beyanlar için yer tutucu -->
+- **Varsayılan politikalar** (protokolden aynen; kullanıcının değiştirdiği maddenin sonuna "(kullanıcı kararı: …)", bu çalışmayı ilgilendirmeyen maddenin sonuna "(bu projede geçerli değil)" yazılır):
+{{POLITIKALAR}}
+<!-- Aşama 0 orkestratör promptuna alınmaz; politikaların projedeki tek kopyası budur. Elle yazma, komutla kopyala:
+     awk '/^\*\*Varsayılan politikalar\*\*/{f=1;next} f&&!/^- /{exit} f{print "  " $0}' "<skill>/references/protokol.md" -->
 
 ## 5. Plan ve iş birimleri (Aşama 2'de doldurulur)
 

@@ -1,6 +1,6 @@
 # Kaynak kaydı
 
-> Doğrulanmış kaynakların tek listesi. Her kayıtta künye, bağlantı veya kimlik (DOI, PMID, resmî numara), bu çalışmada ulaşılan **en yüksek erişim düzeyi**, kullanıldığı birimler ve varsa yerel kopya bulunur. Başlangıç kayıtları ön araştırma raporundan alınır. Yeni kaynaklar yalnız birim denetiminden geçtikten sonra orkestratör tarafından eklenir; bu dosyaya yalnız orkestratör yazar. Yazarlar yeni kaynakları devir notuna, birleştirme ajanı raporuna yazar.
+> Doğrulanmış kaynakların tek listesi. Her kayıtta künye, bağlantı veya kimlik (DOI, PMID, resmî numara), bu çalışmada ulaşılan **en yüksek erişim düzeyi**, kullanıldığı birimler ve varsa yerel kopya bulunur. Başlangıç kayıtları ön araştırma raporundan alınır. Yeni kaynaklar yalnız birim denetiminden geçtikten sonra orkestratör tarafından eklenir; bu dosyaya yalnız orkestratör yazar. Yazarlar yeni kaynakları devir notuna, birleştirme ajanı raporuna yazar. Anahtarlı atıf sisteminde künye, eserin anahtarıyla başlar (`[@soyad2020] Künye…`); eser bütün birimlerde bu anahtarla anılır.
 >
 > **Son güncelleme:** {{TARIH}}.
 >

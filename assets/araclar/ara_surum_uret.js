@@ -35,7 +35,7 @@ const {
   Document, Packer, Paragraph, TextRun, FootnoteReferenceRun, HeadingLevel, AlignmentType,
   Table, TableRow, TableCell, WidthType, BorderStyle, ShadingType, TableOfContents, Footer,
   PageNumber, NumberFormat, LevelFormat, Bookmark, ImportedXmlComponent, LineRuleType,
-  TabStopType, TableLayoutType, VerticalAlign,
+  TabStopType, TableLayoutType, VerticalAlign, ImageRun,
 } = D;
 
 // ---------------------------------------------------------------- ayarlar
@@ -236,6 +236,7 @@ function romanRange(r) {
 }
 
 // ---------------------------------------------------------------- Markdown: satır içi
+const YILDIZLI = new Map(); // yıldızı ters bölüyle yazılmış metin parçası (ör. tabloda "1,45\*") → yıldızsız hâli; dogrula.js bu yıldızları Markdown kalıntısı saymaz
 const TOKEN_RE = /(\*\*|\*|`[^`\n]+`|<https?:\/\/[^>\s]+>|\[\^[^\]\s]+\]|\[-?@[^\]\n]+\])/g;
 /**
  * Atıf işaretini parçalar: "[@a]", "[@a; @b]", "[@a, s. 12]" (virgülden sonrası yer bilgisi), "[-@a]" (yalnız yıl).
@@ -291,7 +292,7 @@ function tokenize(s, yer) {
   }
   let b = false; let it = false; const out = [];
   for (const p of parts) {
-    if (p.k === 't') { out.push({ text: restore(p.v), b, i: it }); continue; }
+    if (p.k === 't') { const metin = restore(p.v); if (p.v.includes(ESC + '42' + ESC)) YILDIZLI.set(metin, restore(p.v.split(ESC + '42' + ESC).join(''))); out.push({ text: metin, b, i: it }); continue; }
     const v = p.v;
     if (v === '**') { b = !b; continue; }
     if (v === '*') { it = !it; continue; }
@@ -331,14 +332,16 @@ function parseTable(rows) {
   if (all.length >= 2 && all[1].every((c) => /^:?-{2,}:?$/.test(c))) return { k: 'table', header: all[0], rows: all.slice(2) };
   return { k: 'table', header: null, rows: all };
 }
+const SEKIL_RE = /^\s*!\[(.*)\]\(\s*<?([^)>]+?)>?\s*\)\s*$/; // tek başına satırda: ![Şekil 1. Başlık](sekiller/sekil1.png)
 function parseBlocks(lines) {
   const blocks = []; let i = 0;
-  const isBreak = (l) => /^\s*$/.test(l) || /^#{1,6}\s/.test(l) || /^\s*[|>]/.test(l) || LIST_RE.test(l) || /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l);
+  const isBreak = (l) => /^\s*$/.test(l) || SEKIL_RE.test(l) || /^#{1,6}\s/.test(l) || /^\s*[|>]/.test(l) || LIST_RE.test(l) || /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l);
   while (i < lines.length) {
     const l = lines[i]; let m;
     if (/^\s*$/.test(l)) { i++; continue; }
     if ((m = l.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) { blocks.push({ k: 'h', md: m[1].length, text: m[2] }); i++; continue; }
     if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { i++; continue; }
+    if ((m = l.match(SEKIL_RE))) { blocks.push({ k: 'sekil', alt: m[1].trim(), yol: m[2].trim() }); i++; continue; }
     if (/^\s*\|/.test(l)) {
       const rows = []; while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
       blocks.push(parseTable(rows)); continue;
@@ -404,6 +407,9 @@ function parseBib(blocks, kaynak) {
 }
 
 // --- ana metin
+const TANINMAYAN = []; // belgeye alınmayan "##" bölümleri (dogrula.js: boş değilse KALDI)
+let KAPAK_DISI = null; // Giriş'ten önceki ilk bölümün alt başlık sayılmasını engelleyen satır
+const OZET_BASLIGI_RE = /^(özet|öz|anahtar (kelimeler|sözcükler)|abstract|keywords)$/;
 const anaYol = path.join(KOK, AYAR.ana_metin);
 if (!fs.existsSync(anaYol)) fail('Ana metin bulunamadı: ' + anaYol);
 const anaSatirlar = readLines(anaYol);
@@ -411,7 +417,7 @@ const anaDefs = extractDefs(anaSatirlar, 'G');
 for (const [k, v] of anaDefs.defs) ALL_DEFS.set(k, v);
 // bolumler: ana metinde birleştirilmiş bölümler (plan_adi → {baslik, bloklar, satirlar}). Bir bölüm ana metinde
 // "## <plan_adi> — <başlık>" olarak varsa metni oradan alınır; birim dosyaları yalnızca birleştirilmemiş bölümler için okunur.
-const ANA = { baslik: null, altBaslik: null, nitelik: null, durumTarihi: null, okumaNotu: [], kisaltmalar: null, plan: [], giris: [], girisSatirlari: [], bib: [], bolumler: new Map() };
+const ANA = { baslik: null, altBaslik: null, nitelik: null, durumTarihi: null, durumEtiketi: null, okumaNotu: [], kisaltmalar: null, plan: [], giris: [], girisSatirlari: [], bib: [], bolumler: new Map() };
 {
   const ust = anaDefs.rest;
   const h1 = ust.findIndex((l) => /^#\s+/.test(l));
@@ -420,21 +426,27 @@ const ANA = { baslik: null, altBaslik: null, nitelik: null, durumTarihi: null, o
   const bolum = splitByHeading(ust.slice(h1 + 1), 2);
   const etiket = BICIM.durum_tarihi_etiketi;
   const kacir = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const tarihRe = new RegExp('\\*\\*' + kacir(etiket) + ':\\*\\*\\s*([^*]+?)(\\s+\\*\\*|$)');
+  // Metindeki etiket ayardakinden uzun olabilir ("Hukuki durum tarihi", "Durum tarihi" ile biter); çıktıda metindeki yazım kalır.
+  const tarihRe = new RegExp('\\*\\*((?:[^*:]*\\s)?' + kacir(etiket) + '):\\*\\*\\s*([^*]+?)(\\s+\\*\\*|$)', 'i');
   const bas = (t, ad) => t.startsWith(lower(ad));
   let ilk = true;
   for (const s of bolum) {
     if (s.title === null) continue;
     const t = lower(s.title);
+    if (OZET_BASLIGI_RE.test(t)) { TANINMAYAN.push(s.title); warn(`Ana metindeki "## ${s.title}" alınmadı; özet yalnız ${BICIM.oz_dosyasi} dosyasından basılır.`); continue; }
     if (ilk && !bas(t, AMB.giris) && !bas(t, AMB.icindekiler)) {
-      ilk = false; ANA.altBaslik = s.title.trim();
-      for (const b of parseBlocks(s.lines)) {
-        if (b.k === 'p' && /^\*[^*].*\*$/.test(b.text)) ANA.nitelik = plain(b.text);
-        else if (b.k === 'p' && b.text.includes(etiket)) {
-          const m = b.text.match(tarihRe); if (m) ANA.durumTarihi = m[1].trim();
-        } else if (b.k === 'quote') ANA.okumaNotu.push(...b.paras);
-      }
-      continue;
+      // Giriş'ten önceki ilk bölüm, altında yalnız kapak bilgisi varsa alt başlıktır; başka içerik varsa olağan bölüm sayılır.
+      const kapak = { okumaNotu: [] };
+      const artan = parseBlocks(s.lines).filter((b) => {
+        const m = b.k === 'p' && b.text.match(tarihRe);
+        if (m) { kapak.durumEtiketi = m[1].trim(); kapak.durumTarihi = m[2].trim(); }
+        else if (b.k === 'p' && /^\*[^*].*\*$/.test(b.text)) kapak.nitelik = plain(b.text);
+        else if (b.k === 'quote') kapak.okumaNotu.push(...b.paras);
+        else return true;
+        return false;
+      });
+      if (!artan.length) { ilk = false; Object.assign(ANA, kapak, { altBaslik: s.title.trim() }); continue; }
+      KAPAK_DISI = { bolum: s.title, satir: plain(artan[0].text || '').slice(0, 80) };
     }
     ilk = false;
     if ((AMB.atla || []).some((a) => bas(t, a))) { RAPOR.push(`Ana metindeki "${s.title}" kısmı ara sürüme alınmadı (çalışma takibi; taslak notu yerine geçer).`); continue; }
@@ -453,6 +465,7 @@ const ANA = { baslik: null, altBaslik: null, nitelik: null, durumTarihi: null, o
       ANA.bolumler.set(plan.plan_adi, { baslik: s.title, bloklar, satirlar: s.lines });
       continue;
     }
+    TANINMAYAN.push(s.title);
     warn(`Ana metinde tanınmayan "## ${s.title}" bölümü ara sürüme alınmadı.`);
   }
   if (!ANA.giris.length) fail(`Ana metinde "## ${AMB.giris}" bölümü bulunamadı.`);
@@ -477,7 +490,7 @@ const birimKlasoru = path.join(KOK, AYAR.birim_klasoru);
 const birimDosyalari = fs.existsSync(birimKlasoru) ? fs.readdirSync(birimKlasoru).filter((f) => f.endsWith('.md')) : [];
 // Birim sonu kısımları. Devir notu başlığı "Orkestratöre" önekiyle ya da yalın ("### Devir notu (B1a)") olabilir.
 const OZEL_RE = /^###\s+(Birim kaynakçası|Kaynak kontrolü|Araştırma notu|(?:Orkestratöre\s+)?devir notu)(?=\s|\(|$)(.*)$/i;
-const DEVIR_BASLA_RE = /^#{3,4}\s+((?:Orkestratöre\s+)?devir notu|Yoğunlaştırma notu)(?=\s|\(|$)/i;
+const DEVIR_BASLA_RE = /^#{3,4}\s+((?:Orkestratöre\s+)?devir notu|Yoğunlaştırma notu|Denetim cevapları)(?=\s|\(|$)/i;
 function birimDosyasi(kod) {
   const adaylar = birimDosyalari.filter((f) => f.startsWith(kod + '_'));
   if (!adaylar.length) return null;
@@ -727,6 +740,12 @@ for (const b of BOLUMLER) for (const u of b.birimVeri) if (u.veri && u.veri.kayn
 const ANAHTARLI = new Map();
 const ERISIM_KUNYE = new Set(); // sonundaki erişim etiketi silinen künyelerin anahtarları
 const ERISIM_ATIF = [];         // erişim etiketi yer bilgisine yazılmış atıflar
+const CIFT_KUNYE = [];           // iki ayrı esere verilmiş anahtarlar (dogrula.js: boş değilse KALDI)
+/** Yazımı farklı iki künye aynı eser mi: kısa künyenin sözcüklerinin en az %80'i ötekinde de geçer (eksik DOI, kısaltılmış dergi adı sorun değildir). */
+function ayniEser(a, b) {
+  const [k, u] = [a, b].map((x) => new Set(normText(x).split(' '))).sort((x, y) => x.size - y.size);
+  return [...k].filter((x) => u.has(x)).length >= 0.8 * k.size;
+}
 const ATIF_METINLERI = new Set(); // Word'e basılan atıf metinleri (beklenen.json; dogrula.js erişim etiketi kalıntısını burada arar)
 if (ANAHTARLI_ATIF) {
   for (const e of tumBib) {
@@ -740,7 +759,10 @@ if (ANAHTARLI_ATIF) {
     }
     if (!e.anahtar) { warn(`${ATIF_ADI}: anahtarsız künye kaynakçaya alınmadı (${e.kaynak}): ${e.text.slice(0, 70)}`); continue; }
     if (ANAHTARLI.has(e.anahtar)) {
-      if (normText(ANAHTARLI.get(e.anahtar).text) !== normText(e.text)) warn(`${ATIF_ADI}: [@${e.anahtar}] iki farklı künyeyle tanımlı; ilki kullanıldı.`);
+      const ilk = ANAHTARLI.get(e.anahtar);
+      if (ayniEser(ilk.text, e.text)) {
+        if (normText(ilk.text) !== normText(e.text)) warn(`${ATIF_ADI}: [@${e.anahtar}] künyesi ${ilk.kaynak} ve ${e.kaynak} dosyalarında farklı yazılmış; ilki kullanıldı.`);
+      } else CIFT_KUNYE.push(`[@${e.anahtar}] ${ilk.kaynak} ve ${e.kaynak} dosyalarında iki ayrı esere verilmiş`);
       continue;
     }
     ANAHTARLI.set(e.anahtar, e);
@@ -748,6 +770,25 @@ if (ANAHTARLI_ATIF) {
 }
 if (ERISIM_KUNYE.size) RAPOR.push(`Kaynakça: ${ERISIM_KUNYE.size} künyenin sonundaki erişim etiketi ([tam metin], [özet] …) Word çıktısından silindi.`);
 const ATIF = { no: new Map(), sira: [], eksik: [] };
+/**
+ * Metinde iki ayrı anahtarla atıf yapılan aynı eser. "ayni": künye aynı, PMID aynı ya da DOI aynı ve künyeler benzer.
+ * "olasi": DOI aynı, künyeler farklı (aynı kitabın iki bölümü de olabilir); yalnız bildirilir.
+ */
+function ikiAnahtarliEserler() {
+  const ilk = new Map(); const ayni = new Map(); const olasi = new Map();
+  for (const a of ATIF.sira) {
+    const { text } = ANAHTARLI.get(a);
+    const doi = [...text.matchAll(/\b10\.\d{4,9}\/[^\s\]<>;,"]+/g)].map((m) => 'DOI ' + m[0].replace(/[.)*_]+$/, '').toLowerCase());
+    const pmid = [...text.matchAll(/\bPMID:?\s*(\d+)/gi)].map((m) => 'PMID ' + m[1]);
+    for (const kimlik of new Set([normText(text), ...pmid, ...doi])) {
+      const b = ilk.get(kimlik);
+      if (b === undefined) { ilk.set(kimlik, a); continue; }
+      const cift = `[@${b}] ve [@${a}]`;
+      (kimlik.startsWith('DOI ') && !ayniEser(ANAHTARLI.get(b).text, text) ? olasi : ayni).set(cift, cift);
+    }
+  }
+  return { ayni: [...ayni.keys()], olasi: [...olasi.keys()].filter((c) => !ayni.has(c)) };
+}
 /** Anahtarı atıf sırasına kaydeder; kaynakçada yoksa eksik sayar, uyarır ve false döner. */
 function atifKaydet(a, ns) {
   if (!ANAHTARLI.has(a)) { ATIF.eksik.push(a); warn(`Kaynakçada karşılığı olmayan atıf anahtarı: [@${a}] (${ns})`); return false; }
@@ -775,7 +816,7 @@ function atifNo(parcalar, ns) {
 // "etiket_turetilemedi" listesine girer (doğrulama KALDI). Künyedeki "{WHO, 2020}" elle etiketi her zaman önceliklidir.
 // Yazar sayısı vd_esigi ve üstündeyse "Smith et al."; altındaysa "Smith", "Smith & Lee", "Smith, Lee & Kim".
 const YIL_RE = /\((\d{4}[a-z]?|(?:n\.\s?d\.|t\.\s?y\.|in press|baskıda)(?:-[a-z])?)(?:,[^)]*)?\)/i;
-const BAS_HARF_RE = /^(?:[A-ZÇĞİÖŞÜ][a-zçğıöşü]?\.\s*-?\s*)+$/; // "A.", "A. B.", "J.-P.", "Ch."
+const BAS_HARF_RE = /^(?:\p{Lu}\p{Ll}?\.\s*-?\s*)+$/u; // "A.", "A. B.", "É.", "J.-P.", "Ch."
 const VANC_KISI_RE = /^(\p{L}[\p{L}'’-]*(?:\s+[\p{L}'’-]+)*?)\s+(\p{Lu}{1,3})$/u; // "Smith J", "van der Berg JA"
 const VANC_YIL_RE = /(?:^|[.;:,]\s*)((?:1[5-9]|20)\d{2})(?=\s*[;.(:,]|\s+[A-Z][a-z]{2}\b|\s*$)/; // "Dergi. 2020;12", "Yayınevi; 2020."
 const KURUM_BAGLAC = new Set(['of', 'for', 'and', 'the', 'on', 'in', 'und', 'für', 'de', 'des', 'du', 'la', 've', 'ile', 'için', '&']);
@@ -802,7 +843,7 @@ function apaCoz(s) {
   const yazarlar = s.slice(0, m.index).replace(/\[[^\]]*\]/g, ' ').replace(/\([^)\d]*\)/g, ' ').replace(/(?:\.\s+){2,}\.?|…/g, ' ')
     .replace(/\s+([.,])/g, '$1').replace(/\.{2,}/g, '.').replace(/\s+/g, ' ').trim().replace(/[,;]+$/, '').trim();
   if (!yazarlar) return null;
-  const parcalar = yazarlar.replace(/,?\s*&\s*/g, ', ').replace(/,?\s+(?:ve|and)\s+(?=[^,]+,\s*[A-ZÇĞİÖŞÜ][a-zçğıöşü]?\.)/g, ', ')
+  const parcalar = yazarlar.replace(/,?\s*&\s*/g, ', ').replace(/,?\s+(?:ve|and)\s+(?=[^,]+,\s*\p{Lu}\p{Ll}?\.)/gu, ', ')
     .split(/\s*,\s*/).filter(Boolean);
   const kisiler = [];
   for (const p of parcalar) {
@@ -1025,6 +1066,7 @@ function textsOf(item) {
     case 'list': return item.items.map((x) => x.text);
     case 'quote': return item.paras;
     case 'table': return [...(item.header || []), ...item.rows.flat()];
+    case 'sekil': return [item.alt];
     default: return [];
   }
 }
@@ -1124,6 +1166,40 @@ function renderTable(item) {
   return [new Table({ width: { size: METIN_GENISLIGI, type: WidthType.DXA }, columnWidths: widths, layout: TableLayoutType.FIXED, rows: trs }),
     P({ style: 'TabloSonrasi', children: [] })];
 }
+/** PNG veya JPEG dosyasının türü ve piksel boyutu; tanınmazsa null. */
+function resimBilgisi(b) {
+  if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return { type: 'png', w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  if (b.length > 4 && b.readUInt16BE(0) === 0xffd8) {
+    for (let i = 2; i + 9 < b.length && b[i] === 0xff;) {
+      const m = b[i + 1];
+      if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { type: 'jpg', w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) };
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+  }
+  return null;
+}
+const SEKIL = { sayi: 0, eksik: [] };
+const gercekYol = (y) => { try { return fs.realpathSync(y); } catch { return null; } };
+const SEKIL_KOKLERI = [path.dirname(anaYol), KOK, birimKlasoru].map(gercekYol).filter(Boolean);
+/** Şekil, metin genişliğini ve sayfa yüksekliğinin %70'ini aşmayacak biçimde ortalanır; başlığı altına yazılır. */
+function renderSekil(item) {
+  const baslik = P({ style: 'TabloMetni', alignment: AlignmentType.CENTER, spacing: { before: 60, after: 240 }, children: runs(item.alt, item.ns) });
+  // Yalnız proje klasöründeki dosya alınır; bağların gösterdiği asıl yola bakılır.
+  const adaylar = SEKIL_KOKLERI.map((k) => gercekYol(path.resolve(k, item.yol))).filter(Boolean);
+  const yol = adaylar.find((y) => SEKIL_KOKLERI.some((k) => y.startsWith(k + path.sep)));
+  const veri = yol && fs.readFileSync(yol); const r = veri && resimBilgisi(veri);
+  if (!r || !r.w || !r.h) {
+    SEKIL.eksik.push(`${item.yol} (${yol ? 'PNG veya JPEG değil' : adaylar.length ? 'proje klasörünün dışında; çıktı klasöründeki sekiller/ altına koyun' : 'dosya yok'})`);
+    warn(`Şekil belgeye konamadı: ${item.yol}`);
+    return [P({ style: 'TabloMetni', alignment: AlignmentType.CENTER, children: [new TextRun(`[Şekil eklenemedi: ${item.yol}]`)] }), baslik];
+  }
+  SEKIL.sayi++;
+  const px = (twip) => (twip / 1440) * 96;
+  const oran = Math.min(1, px(METIN_GENISLIGI) / r.w, (px(SAYFA.size.height) * 0.7) / r.h);
+  const ad = plain(item.alt) || path.basename(yol);
+  return [P({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120 }, children: [new ImageRun({ type: r.type, data: veri,
+    transformation: { width: Math.round(r.w * oran), height: Math.round(r.h * oran) }, altText: { title: ad, description: ad, name: ad } })] }), baslik];
+}
 function renderList(item) {
   return item.items.map((it) => {
     const sirali = /^\d/.test(it.marker);
@@ -1150,6 +1226,7 @@ function renderModel(model) {
       case 'list': out.push(...renderList(it)); break;
       case 'quote': for (const p of it.paras) out.push(P({ style: 'Alinti', children: runs(p, it.ns) })); break;
       case 'table': out.push(...renderTable(it)); break;
+      case 'sekil': out.push(...renderSekil(it)); break;
       default: warn('Bilinmeyen model öğesi: ' + it.k);
     }
   }
@@ -1196,7 +1273,9 @@ const OZ_PARCALAR = (() => {
   for (const p of mdOku(OZ_DOSYA).replace(/<!--[\s\S]*?-->/g, '').split(/^##[ \t]+/m).slice(1)) {
     const i = p.indexOf('\n');
     const bas = lower((i < 0 ? p : p.slice(0, i)).replace(/\s*#*\s*$/, '').trim());
-    if (!m.has(bas)) m.set(bas, i < 0 ? '' : p.slice(i + 1).trim());
+    const satirlar = i < 0 ? [] : p.slice(i + 1).split('\n');
+    const devir = satirlar.findIndex((l) => DEVIR_BASLA_RE.test(l)); // özet dosyasına yazılmış devir notu ve cevap tablosu basılmaz
+    if (!m.has(bas)) m.set(bas, (devir < 0 ? satirlar : satirlar.slice(0, devir)).join('\n').trim());
   }
   return m;
 })();
@@ -1266,7 +1345,7 @@ function kisaltmalar() {
 function okumaNotu() {
   const ch = [onKisimBaslik(OB.okuma_notu)];
   if (ANA.nitelik) ch.push(P({ style: 'Metin', children: [new TextRun({ text: ANA.nitelik, italics: true })] }));
-  if (ANA.durumTarihi) ch.push(P({ style: 'Metin', children: [new TextRun({ text: BICIM.durum_tarihi_etiketi + ': ', bold: true }), new TextRun(ANA.durumTarihi)] }));
+  if (ANA.durumTarihi) ch.push(P({ style: 'Metin', children: [new TextRun({ text: ANA.durumEtiketi + ': ', bold: true }), new TextRun(ANA.durumTarihi)] }));
   for (const p of ANA.okumaNotu) ch.push(P({ style: 'Metin', children: runs(p, 'G') }));
   return ch;
 }
@@ -1434,6 +1513,7 @@ function devirProbes() {
   }
   return probes;
 }
+const IKI_ANAHTAR = ikiAnahtarliEserler();
 const beklenen = {
   uretim: new Date().toISOString(),
   tarih: TARIH,
@@ -1448,6 +1528,9 @@ const beklenen = {
   eksik_anahtar: [...new Set(ATIF.eksik)], // kaynakçada karşılığı olmayan atıf anahtarları (dogrula.js: boş değilse KALDI)
   numarali_atif: NUMARALI ? { kaynak: ATIF.sira.length, eksik_anahtar: [...new Set(ATIF.eksik)] } : null,
   yazar_tarih_atif: YAZAR_TARIH ? { kaynak: ATIF.sira.length, otomatik_harf: OTOMATIK_HARF } : null,
+  cift_kunye: CIFT_KUNYE,
+  iki_anahtar: IKI_ANAHTAR.ayni, // iki anahtarla tanımlanmış aynı eser (dogrula.js: boş değilse KALDI)
+  anahtarlar: [...ANAHTARLI.keys()], // dogrula.js metinde ham kalan "@anahtar" sözünü bunlarla arar
   atif_metinleri: [...ATIF_METINLERI],
   etiket_turetilemedi: [...new Set(ETIKET_YOK)], // yazar–tarih etiketi künyeden çıkarılamayan anahtarlar (dogrula.js: boş değilse KALDI)
   ayni_etiket: AYNI_ETIKET, // harf verilemeyen etiket çakışmaları; metinde iki eser aynı görünür (dogrula.js: boş değilse KALDI)
@@ -1464,6 +1547,10 @@ const beklenen = {
   giris_basligi: bolumBasligi(AMB.giris),
   bicim: BEKLENEN_BICIM,
   devir_yoklamalari: devirProbes(),
+  taninmayan_bolum: TANINMAYAN,
+  sekil: SEKIL.sayi,
+  sekil_eksik: SEKIL.eksik,
+  yildizli_metin: [...YILDIZLI], // [metin, yıldızsız hâli]
 };
 // beklenen.json ve rapor .docx başarıyla yazıldıktan sonra yazılır (aşağıda); yarım üretim eski .docx'e yeni beklenti bırakmaz.
 const beklenenYol = path.join(KAYIT_DIR, CIKTI_ADI + '_beklenen.json');
@@ -1477,6 +1564,12 @@ function bildirimler() {
   const ekle = (ne, neden, yap) => B.push(`${ne} — Neden: ${neden} Yapılabilecek: ${yap}`);
   const liste = (x, n = 6) => x.slice(0, n).join('; ') + (x.length > n ? `; ve ${x.length - n} tane daha` : '');
   if (AYAR._durum) ekle(`Biçim ayarları geçici ("_durum": ${String(AYAR._durum).replace(/[.\s]+$/, '')}).`, 'Ayarlar kurum veya dergi kılavuzunun resmî metniyle doğrulanmadı; çıktının biçimi kılavuza uymayabilir.', 'Kılavuzu okuyup ayarlar.json "bicim" alanını düzeltin, sonra "_durum" alanını silin.');
+  if (TANINMAYAN.length) ekle(`Ana metindeki ${TANINMAYAN.length} bölüm belgeye alınmadı: ${liste(TANINMAYAN.map((x) => '"## ' + x + '"'))}.`, `Bölüm ayarlar.json "bolumler" listesinde yok (özet ise yalnız ${BICIM.oz_dosyasi} dosyasından basılır); doğrulama KALDI verir.`, 'Özeti ana metinden çıkarın; başka bir bölümse listeye ekleyin ({"etiket": null, "plan_adi": "…", "baslik": "…", "birimler": []}) ve yeniden üretin.');
+  if (KAPAK_DISI && TANINMAYAN.includes(KAPAK_DISI.bolum)) ekle(`"## ${KAPAK_DISI.bolum}" alt başlık sayılmadı.`, `Altında kapak bilgisi olmayan içerik var${KAPAK_DISI.satir ? `: "${KAPAK_DISI.satir}"` : ''}. Alt başlığın altında yalnız italik nitelik satırı, "**${BICIM.durum_tarihi_etiketi}:** …" satırı ve alıntı bloğu bulunabilir.`, 'Bu başlık alt başlıksa satırı Giriş\'e ya da alıntı bloğuna taşıyın; tarih satırıysa ayarlar.json "bicim.durum_tarihi_etiketi" değerini metindeki etiketle aynı yapın.');
+  if (SEKIL.eksik.length) ekle(`Belgeye konamayan şekil: ${liste(SEKIL.eksik)}.`, 'Dosya bulunamadı, proje klasörünün dışında ya da PNG/JPEG değil; doğrulama KALDI verir.', 'Şekli PNG veya JPEG olarak çıktı klasöründeki sekiller/ altına koyun, yolu çıktı klasörüne göre yazın.');
+  if (CIFT_KUNYE.length) ekle(`Aynı atıf anahtarı iki ayrı esere verilmiş: ${liste(CIFT_KUNYE)}.`, 'İki birim aynı anahtarı farklı künyelerle tanımlamış; belgede yalnız ilki basıldı, doğrulama KALDI verir.', 'Eserlerden birine yeni bir anahtar verin ve o birimdeki atıfları güncelleyin.');
+  if (IKI_ANAHTAR.ayni.length) ekle(`Aynı eser iki ayrı anahtarla tanımlanmış: ${liste(IKI_ANAHTAR.ayni)}.`, 'Künye, PMID veya DOI aynı; eser belgede iki ayrı kaynak gibi görünüyor, doğrulama KALDI verir.', 'Metinde ve kaynakçalarda tek anahtar kullanın. Eserler gerçekten farklıysa künyedeki yanlış PMID veya DOI değerini düzeltin.');
+  if (IKI_ANAHTAR.olasi.length) ekle(`DOI\'si aynı, künyesi farklı kaynaklar: ${liste(IKI_ANAHTAR.olasi)}.`, 'Aynı eser iki anahtarla tanımlanmış ya da aynı kitabın iki bölümüne kitabın DOI\'si yazılmış olabilir.', 'Aynı eserse tek anahtar kullanın; ayrı bölümlerse bir şey gerekmez.');
   const eksikAnahtar = [...new Set(ATIF.eksik)];
   if (eksikAnahtar.length) ekle(`Kaynakçada karşılığı olmayan atıf anahtarı: ${liste(eksikAnahtar.map((a) => '[@' + a + ']'))}.`, 'Künye birim veya ana kaynakçada yok ya da anahtar yanlış yazılmış; Word\'de "?anahtar" basıldı, doğrulama KALDI verir.', 'Künyeyi "- [@anahtar] Künye" diye kaynakçaya ekleyin veya metindeki anahtarı düzeltin.');
   const yok = [...new Set(ETIKET_YOK)];

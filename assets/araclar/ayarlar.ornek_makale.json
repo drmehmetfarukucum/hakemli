@@ -44,6 +44,7 @@
   "bolumler": [
     {"etiket": null, "plan_adi": "Yöntem", "baslik": "Yöntem", "birimler": [{"kod": "Y", "kisimlar": "I"}]},
     {"etiket": null, "plan_adi": "Bulgular", "baslik": "Bulgular", "birimler": [{"kod": "B", "kisimlar": "I"}]},
-    {"etiket": null, "plan_adi": "Tartışma", "baslik": "Tartışma", "birimler": [{"kod": "T", "kisimlar": "I"}]}
+    {"etiket": null, "plan_adi": "Tartışma", "baslik": "Tartışma", "birimler": [{"kod": "T", "kisimlar": "I"}]},
+    {"etiket": null, "plan_adi": "Beyanlar", "baslik": "Beyanlar", "birimler": []}
   ]
 }

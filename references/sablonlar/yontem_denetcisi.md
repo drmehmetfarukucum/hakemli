@@ -43,12 +43,12 @@ Veri ve kod projede varsa analizi proje içinde kendi denetim klasöründe (`res
 
 **İkinci tur kuralı:** Hazır metin yazma; bulguyu ve düzeltmenin ölçüsünü tarif et.
 
-**Hiçbir proje dosyasını değiştirme; süreç betiğini çalıştırma.** Yalnız kendi raporunu yaz. Yapı: (1) özet ve sayılar; (2) kritik; (3) önemli; (4) küçük; (5) yeniden hesaplanan sayılar ve sonucu; (6) raporlama kılavuzu tablosu; (7) kontrol edilemeyenler ve nedeni. Son satır `<!-- RAPOR SONU -->`. **Son yanıtın** en fazla 120 kelime.
+**Hiçbir proje dosyasını değiştirme; süreç betiğini çalıştırma.** Proje içinde yalnız kendi raporunu ve analizi yeniden çalıştırıyorsan yukarıdaki geçici denetim klasörünü yaz. Her bulguya sırayla bir kod ver (YD-1, YD-2 …); yazar cevap tablosunda bu kodları kullanır. Yapı: (1) özet ve sayılar; (2) kritik; (3) önemli; (4) küçük; (5) yeniden hesaplanan sayılar ve sonucu; (6) raporlama kılavuzu tablosu; (7) kontrol edilemeyenler ve nedeni. Son satır `<!-- RAPOR SONU -->`. **Son yanıtın** en fazla 120 kelime.
 ```
 
 ## Ek ölçüt bankası (`{{EK_OLCUT}}`)
 
-- **Sistematik derleme ve meta-analiz:** Yanlılık riski aracı tasarıma uygun mu (RoB 2, ROBINS-I, Newcastle–Ottawa) ve iki bağımsız değerlendirici var mı? Heterojenlik (I², tahmin aralığı) yorumlanmış mı? Yayın yanlılığı sınanmış mı? Kanıt kesinliği (GRADE) verilmiş mi? Ön kayıttan (PROSPERO) sapmalar açıklanmış mı?
+- **Sistematik derleme ve meta-analiz:** Yanlılık riski aracı tasarıma uygun mu (RoB 2, ROBINS-I, Newcastle–Ottawa)? Elemeyi, veri çıkarmayı ve değerlendirmeyi kimin yaptığı (araştırmacı, yapay zekâ ajanı) ve insan denetiminin payı olduğu gibi yazılmış mı? Heterojenlik (I², tahmin aralığı) yorumlanmış mı? Yayın yanlılığı sınanmış mı? Kanıt kesinliği (GRADE) verilmiş mi? Ön kayıttan (PROSPERO) sapmalar açıklanmış mı?
 - **Kesitsel ve kohort:** Yanıt oranı, karıştırıcı seçimi (yönlü çizge veya gerekçe), ters nedensellik.
 - **Nitel araştırma:** Örnekleme ve doygunluk gerekçesi, kodlama süreci, araştırmacı konumu, COREQ maddeleri.
 - **İkincil veri analizi:** Veri setinin yılı, kapsamı, ağırlıklandırma, değişken tanımlarının kaynağı, kullanım koşulları.
@@ -72,5 +72,9 @@ Raporu `{{CK}}/_yonetim/denetim/{{BIRIM}}_yontem_tur1.md` dosyasına yaz. Başka
 
 Tur 1 raporundaki her KRİTİK ve ÖNEMLİ bulgunun karşılığını sına; sayıları yeniden hesapla. Hazır metin yazma.
 
-Rapor: `{{CK}}/_yonetim/denetim/{{BIRIM}}_yontem_tur2.md`: kapanan / kapanmayan tablo, yeni bulgular, kabul önerisi. Son yanıt en fazla 80 kelime.
+Rapor: `{{CK}}/_yonetim/denetim/{{BIRIM}}_yontem_tur2.md`: kapanan / kapanmayan tablo, yeni bulgular (kod numarası önceki turdan sürer), kabul önerisi. Son yanıt en fazla 80 kelime.
 ```
+
+## Kapanış kontrolü (tek denetim turlu düzende, ör. tez önerisi)
+
+`alan_denetcisi.md` dosyasındaki kapanış mesajı bu denetçiye de gönderilir; rapor adı `{{BIRIM}}_yontem_kapanis.md` olur.

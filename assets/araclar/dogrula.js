@@ -112,6 +112,10 @@ function paragraflar(xml) {
   kontrol('Referansı olmayan dipnot tanımı yok', (B.kullanilmayan_tanim || []).length === 0, (B.kullanilmayan_tanim || []).join(', '));
   const eksikAnahtar = B.eksik_anahtar || (B.numarali_atif && B.numarali_atif.eksik_anahtar) || [];
   kontrol('Kaynakçada karşılığı olmayan atıf anahtarı yok', eksikAnahtar.length === 0, eksikAnahtar.slice(0, 8).map((a) => '@' + a).join(', '));
+  const ciftKunye = B.cift_kunye || [];
+  kontrol('Her atıf anahtarının tek künyesi var', ciftKunye.length === 0, ciftKunye.length ? `${ciftKunye.slice(0, 5).join('; ')} — eserlerden birine yeni anahtar verin` : '');
+  const ikiAnahtar = B.iki_anahtar || [];
+  kontrol('Her eserin tek anahtarı var', ikiAnahtar.length === 0, ikiAnahtar.length ? `${ikiAnahtar.slice(0, 5).join('; ')} — aynı eser; tek anahtar kullanın` : '');
   // Yazar–tarih: etiketi künyeden çıkarılamayan eserlerde Word'de etiket yerine anahtar basılır.
   const etiketsiz = B.etiket_turetilemedi || [];
   kontrol('Yazar–tarih etiketi bütün künyelerden türetildi', etiketsiz.length === 0,
@@ -134,10 +138,15 @@ function paragraflar(xml) {
 
   // ---- metin kalıntıları
   const govde = paragraflar(doc); const dipnot = paragraflar(fnx);
-  const tum = [...govde, ...dipnot].map((p) => p.metin);
+  const yildizli = (B.yildizli_metin || []).map((y) => (Array.isArray(y) ? y : [y, y.split('*').join('')])).sort((a, b) => b[0].length - a[0].length); // kaynakta ters bölüyle ("\*") yazılan yıldızlar kalıntı sayılmaz
+  const yildizsiz = (metin) => yildizli.reduce((s, [y, temiz]) => s.split(y).join(temiz), metin); // yalnız yıldız silinir; metnin kalanı denetlenir
+  const tum = [...govde, ...dipnot].map((p) => yildizsiz(p.metin));
+  kontrol('Ana metindeki bütün bölümler belgede', !(B.taninmayan_bolum || []).length, (B.taninmayan_bolum || []).map((x) => `"## ${x}"`).join(', '));
+  const sekil = (doc.match(/<pic:pic[\s>]/g) || []).length;
+  kontrol('Şekiller belgede', sekil === (B.sekil || 0) && !(B.sekil_eksik || []).length, `belgede ${sekil}, beklenen ${(B.sekil || 0) + (B.sekil_eksik || []).length}${(B.sekil_eksik || []).length ? '; eksik: ' + B.sekil_eksik.join('; ') : ''}`);
   const desenler = [
     ['** (kalın işareti)', /\*\*/], ['[^ (dipnot işareti)', /\[\^/], ['# başlık işareti', /^\s*#{1,6}\s/], ['<http (otomatik bağlantı)', /<https?:/],
-    ['](…) bağlantı', /\]\(\s*https?:/], ['` (kod işareti)', /`/], ['| tablo satırı', /^\s*\|.*\|\s*$/], ['<!-- yorum', /<!--/],
+    ['](…) bağlantı', /\]\(\s*https?:/], ['![…](…) şekil (satırda tek başına durmalı)', /!\[[^\]]*\]\(/], ['` (kod işareti)', /`/], ['| tablo satırı', /^\s*\|.*\|\s*$/], ['<!-- yorum', /<!--/],
     ['> alıntı işareti', /^\s*>\s/], ['- liste işareti', /^\s*[-*+]\s/], ['tek * (italik işareti)', /(^|[\s("“])\*[^\s*]|[^\s*]\*($|[\s.,;:)”"])/],
     ['[@ (kaynak anahtarı)', /\[@/], ['[-@ (yalnız yıl atfı)', /\[-@/], ['[? (karşılıksız atıf anahtarı)', /\[\?/],
     ['{{…}} şablon yer tutucusu', /\{\{[A-ZÇĞİÖŞÜ0-9_]+\}\}/],
@@ -145,6 +154,15 @@ function paragraflar(xml) {
   for (const [ad, re] of desenler) {
     const bul = tum.filter((s) => re.test(s));
     kontrol(`Markdown kalıntısı yok: ${ad}`, bul.length === 0, bul.length ? `${bul.length} paragraf; ör. "${bul[0].slice(0, 90)}"` : '');
+  }
+  // "[bkz. @x]" ve "(bkz. @x)" atıf sayılmaz, belgeye olduğu gibi girer. E-posta adresi ve bağlantı aranmaz; köşeli parantez
+  // dışındaki @… yalnız kaynakçada tanımlı bir anahtarsa sayılır.
+  if ((B.anahtarlar || []).length) {
+    const kacis = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const tanimli = new RegExp(`(?:^|[^\\p{L}\\p{N}_.@/])@(?:${B.anahtarlar.map(kacis).join('|')})(?![\\p{L}\\p{N}_])`, 'u');
+    const parantezli = /\[[^[\]]*[^[\]\p{L}\p{N}_.@/]@[\p{L}\p{N}_][^[\]]*\]/u;
+    const ham = tum.filter((s) => tanimli.test(s) || parantezli.test(s));
+    kontrol('Metinde ham atıf anahtarı yok', ham.length === 0, ham.length ? `${ham.length} paragraf; ör. "${ham[0].slice(0, 90)}" — ön sözü parantezin dışına yazın: bkz. [@anahtar]` : '');
   }
   // Anahtarlı atıfta erişim etiketi ([tam metin], [özet] …) çıktıda olmamalı. Üç yerde aranır: üretimde kaydedilen atıf
   // metinlerinin parçaları, kaynakça girdilerinin sonu ve gövdede (dipnotlar dahil, kaynakça hariç) köşeli parantez içinde tek
@@ -262,7 +280,7 @@ function paragraflar(xml) {
     kontrol(`PDF: ${kapakSay ? 'kapaklarda numara yok, ' : ''}${onVar ? 'ön kısım i…, ' : ''}metin 1’den başlıyor ve kesintisiz`,
       (onVar ? giris > kapakSay : true) && kapakNumarasiz && onUygun && anaUygun,
       `${sayfalar.length} sayfa; ${onVar ? `ön kısım ${onSeri[0]}–${onSeri[onSeri.length - 1]} (${onSeri.length}), ` : ''}metin 1–${anaSeri.length}; ${GIRIS} PDF s. ${giris + 1}`);
-    const pdfKalinti = sayfalar.flat().filter((s) => /\*\*|\[\^|`|<https?:|^#{1,6}\s|\[-?@|\[\?/.test(s));
+    const pdfKalinti = sayfalar.flat().map(yildizsiz).filter((s) => /\*\*|\[\^|`|<https?:|^#{1,6}\s|\[-?@|\[\?/.test(s));
     kontrol('PDF: Markdown kalıntısı yok', pdfKalinti.length === 0, pdfKalinti.slice(0, 2).join(' | '));
   }
 

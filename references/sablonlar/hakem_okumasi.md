@@ -5,7 +5,7 @@
 - Makalede ve tez önerisinde, son bütün metin denetiminden ve düzeltmelerden **sonra**, gönderimden önce. Tezde jüri gözüyle okuma olarak kullanılabilir (isteğe bağlı).
 - İki bağımsız ajan, temiz bağlam, `effort: max`; biri **yöntem hakemi**, biri **alan hakemi**. Metni daha önce görmemiş olmalılar. İkisi birbirinin raporunu görmez.
 - Amaç bulgu avı değil, derginin vereceği kararı önceden görmek: kabul / küçük düzeltme / büyük düzeltme / ret ve gerekçesi. Bulgular yazara değil orkestratöre gider; orkestratör hangilerinin gönderimden önce giderileceğini kullanıcıyla kararlaştırır (karar defteri D).
-- İsteğe bağlı üçüncü hakem: başka bir şirketin modeli (Codex, Gemini, ChatGPT; protokol § L). Aynı brif verilir; bulguları Claude denetçisi veya orkestratör metinden doğrulamadan karar tablosuna girmez.
+- İsteğe bağlı üçüncü hakem: başka bir şirketin yapay zekâ aracı (Gemini, ChatGPT, Codex CLI; protokol § L). Aynı brif verilir; bulguları Claude denetçisi veya orkestratör metinden doğrulamadan karar tablosuna girmez.
 - Denetçilerin kaçırdığı türden sorunlara bakar: katkının açıklığı, başlık–soru–sonuç uyumu, literatürdeki konum, sınırlılıkların dürüstlüğü, okurun "ne yeni?" sorusu.
 
 ## Doldurulacaklar
@@ -22,7 +22,7 @@
 ```markdown
 Sen "{{DERGI}}" için çağrılmış bağımsız bir **{{HAKEM_ROLU}}**SİN. Metni ilk kez görüyorsun; yazarların ve önceki denetçilerin görüşlerini bilmiyorsun ve aramayacaksın. Proje kökü `{{KOK}}`.
 
-**Oku:** `{{CK}}/{{ANA_METIN}}` (bütünüyle, Özet dahil), derginin yazar kılavuzu ve değerlendirme ölçütleri ({{DERGI}}), raporlama kılavuzu ({{KILAVUZ}}; bellekten madde sayma). Yönetim dosyalarını, denetim raporlarını ve birim dosyalarını OKUMA: hakem bunları görmez.
+**Oku:** `{{CK}}/{{ANA_METIN}}` (bütünüyle), Özet ve Abstract (`{{CK}}/bolumler/Oz_abstract.md`), derginin yazar kılavuzu ve değerlendirme ölçütleri ({{DERGI}}), raporlama kılavuzu ({{KILAVUZ}}; bellekten madde sayma). Yönetim dosyalarını, denetim raporlarını ve öbür birim dosyalarını OKUMA: hakem bunları görmez.
 
 **Değerlendir:**
 1. **Katkı:** Çalışma ne ekliyor? Başlık, araştırma sorusu, bulgular ve sonuç aynı şeyi mi söylüyor? Katkı Giriş'in sonunda açık mı?

@@ -12,7 +12,7 @@
 
 - **Dosya sahipliği katıdır.** Her yazar yalnız kendi birim dosyasına yazar (`{{CK}}/bolumler/<BİRİM>_<kısımlar>.md`). Ana metne, diğer birim dosyalarına, `_yonetim/` dosyalarına ve araştırma notlarına dokunmaz; önerilerini devir notuna yazar. Geçici dosyalar (indirilen PDF'ler, çıkarılmış metinler, betikler) yazarın kendi geçici klasöründe tutulur.
 - **Dosya adları:** {{DOSYA_ADLARI}}
-- **Yazar işareti:** Birim dosyasının ilk satırı `<!-- yazar: <oturum veya ajan kimliği> · <tarih> -->`. Başka bir yazarın işaretini taşıyan dosyaya yazılmaz.
+- **Yazar işareti:** Birim dosyasının ilk satırı `<!-- yazar: <yazar adı> · <tarih> -->`. Başka bir yazarın işaretini taşıyan dosyaya yazılmaz. Tek istisna devralmadır: başlatma mesajı işi devraldığını söylüyorsa yazar işareti kendi adıyla değiştirir ve metni sürdürür.
 - **Dört kısım**, bu sırayla:
   1. **Metin** (dipnotlu sistemde dipnot tanımları metnin hemen sonunda, toplu hâlde, etiket sırasıyla; anahtarlı sistemde metinde yalnız `[@anahtar]`);
   2. **Birim kaynakçası**: başlık `### Birim kaynakçası (<BİRİM>)`; ana kaynakça kategorili ise alt başlıklar onun kategorileri; anahtarlı sistemde her girdi `- [@anahtar] Künye` diye başlar;
@@ -31,7 +31,8 @@
 ### 3.2 Atıf biçimi
 
 <!-- Dipnotlu sistem: önek `[^b2a-1]`, ilk atıf tam künye, sonrakiler kısa ("Soyadı, yıl, s. …"); numaralı göndermeler ("dn. 9") kullanılmaz.
-     Numaralı (Vancouver) veya yazar–tarih (APA) sistem: metinde kaynak anahtarı `[@soyad2020]`, birden çok kaynak `[@a2019; @b2021]`, sayfalı `[@a2019, s. 12]`, yazar–tarihte anlatı atfı "Soyad (2020)" için `Soyad [-@soyad2020]`; birim kaynakçasında her girdi `- [@soyad2020] Künye…` biçiminde başlar. Anahtarlar ana metinde de kalır; numarayı (ilk geçiş sırasıyla) veya "(Soyad, 2020)" etiketini yalnız Word aracı üretir. Yazar–tarihte etiket künyedeki yazar ve yıldan türetilir; aynı yazarın aynı yıldaki iki eseri künyede 2020a ve 2020b diye ayrılır.
+     Numaralı (Vancouver) veya yazar–tarih (APA) sistem: metinde kaynak anahtarı `[@soyad2020]`, birden çok kaynak `[@a2019; @b2021]`, sayfalı `[@a2019, s. 12]`, yazar–tarihte anlatı atfı "Soyad (2020)" için `Soyad [-@soyad2020]`; birim kaynakçasında her girdi `- [@soyad2020] Künye…` biçiminde başlar. Anahtarlar ana metinde de kalır; numarayı (ilk geçiş sırasıyla) veya "(Soyad, 2020)" etiketini yalnız Word aracı üretir. Yazar–tarihte etiket künyedeki yazar ve yıldan türetilir; aynı yazarın aynı yıldaki eserlerini ayıran harfi (2020a, 2020b) yazar koymaz, Word aracı verir (araç kurulmadıysa birleştirme ajanı).
+     Ön söz köşeli parantezin dışında kalır: `bkz. [@a2019]`. `[bkz. @a2019]` atıf sayılmaz. Kaynak kaydında anahtarı bulunan eser o anahtarla anılır; yeni anahtar ilk yazarın soyadı (kurumda kısaltması) ve yıldır.
      Atıf biçiminin örnekleri (makale, kitap, rapor, veri seti, kılavuz, web sayfası) kurum veya dergi kılavuzundan alınır. -->
 
 ### 3.3 Erişim etiketleri
@@ -44,12 +45,15 @@
 
 ### 3.5 Yazım ayrıntıları
 
-<!-- Sayı, tarih, yüzde, ondalık ayırıcı, kısaltmaların ilk geçişi, yabancı terimler, tablo ve şekil numaralandırması. -->
+<!-- Sayı, tarih, yüzde, ondalık ayırıcı, kısaltmaların ilk geçişi, yabancı terimler, tablo ve şekil numaralandırması. Şekil ayrı bir satıra `![Şekil 1. Başlık](sekiller/sekil1.png)` diye, tablodaki anlamlılık yıldızı ters bölüyle (`\*`) yazılır. -->
 
 ## 4. Terminoloji
 
 <!-- Terim | kullanılacak karşılık | kullanılmayacak | not. Giriş'teki kavramlar kısmına bağlıdır.
-     Halk sağlığı ve tıpta başlangıç satırları: olasılık oranı (OR) | odds oranı, "kat risk" | OR "… kat risk" diye yorumlanmaz; güven aralığı (GA) | CI | ilk geçişte açılır; göreli risk (RR), tehlike oranı (HR) aynı biçimde. Kurum adlarına ek kesmesiz: "Dünya Sağlık Örgütünün". Ölçeğin alt boyut adları Türkçe uyarlamanın adlarıyla; uyarlamaya erişilemezse buradaki karşılıklar geçici kullanılır ve bu, kaynak kontrolü notuna yazılır. -->
+     Halk sağlığı ve tıpta başlangıç satırları:
+     odds ratio | odds oranı (OR) | "olasılık oranı", "kat risk" | OR "… kat risk" diye yorumlanmaz
+     confidence interval | güven aralığı (GA) | CI | ilk geçişte açılır; göreli risk (RR) ve tehlike oranı (HR) aynı biçimde
+     Kurum adlarına ek kesmesiz: "Dünya Sağlık Örgütünün". Ölçeğin alt boyut adları Türkçe uyarlamanın adlarıyla; uyarlamaya erişilemezse buradaki karşılıklar geçici kullanılır ve bu, kaynak kontrolü notuna yazılır. -->
 
 ## 5. Kaynak erişim ipuçları
 
@@ -71,7 +75,7 @@ Ana metin hedefleri atıf tanımları, birim kaynakçası, kaynak kontrolü, ara
 |---|---|---|
 | Giriş | {{GIRIS_HACIM}} kelime | {{GIRIS_ATIF}} |
 
-<!-- Plan onayından sonra doldurulur. Satır biçimi: "| B1a, B1b | 4.000–5.000 kelime | 70 |". Birim adı kod veya takma ad (Giriş, Sonuç); üçüncü sütun yalnız sayı. Toplam hacim hedefi tablonun altına yazılır. -->
+<!-- Plan onayından sonra doldurulur; o zamana kadar Giriş satırının iki hücresine "plan onayından sonra" yazılır. Tam modda Giriş satırı daha önce, Aşama 2'de Giriş brifi yazılırken doldurulur. Satır biçimi: "| B1a, B1b | 4.000–5.000 kelime | 70 |". Birim adı kod veya takma ad (Giriş, Sonuç); üçüncü sütun yalnız sayı. Toplam hacim hedefi tablonun altına yazılır. -->
 
 - **Atıf:** Kaynağı göstermeye yetecek kadar. Dipnotlu sistemde bir cümleye kural olarak en fazla bir dipnot ve dipnottaki açıklama en fazla iki kısa cümle; numaralı sistemde dergi kaynak sınırı.
 - **Birim sonu kısımları:** Kaynak kontrolü ve araştırma notu her biri en fazla 250 kelime; devir notu kısa.

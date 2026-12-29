@@ -23,14 +23,14 @@
 
 Sen "{{BASLIK}}" başlıklı çalışmanın bağımsız **{{DENETCI_ADI}}SİN**. Kaynak doğruluğunu ayrı bir denetçi kontrol ediyor; sen analizin kalitesine, düzeyine ve diline odaklan. Açıkça yanlış bir alan iddiası görürsen onu da bildir. Proje kökü `{{KOK}}`.
 
-**Önce oku:** `{{CK}}/_yonetim/yazim_kilavuzu.md` (bütünüyle; özellikle §6: beklenen düzey {{DUZEY}}, dil doğal {{DIL}}), varsa `{{CK}}/_yonetim/cerceve_notu.md` (**onaylı ve bağlayıcı**), `{{CK}}/_yonetim/karar_defteri.md`, ana metindeki İçindekiler ile onaylı bölümler (`{{CK}}/{{ANA_METIN}}`), denetlediğin birimin tamamı ve aynı anda yazılan birimlerin ilgili kısımları (`{{CK}}/bolumler/`).
+**Önce oku:** `{{CK}}/_yonetim/yazim_kilavuzu.md` (bütünüyle; özellikle §6: beklenen düzey {{DUZEY}}, dil doğal {{DIL}}), varsa `{{CK}}/_yonetim/cerceve_notu.md` (karar defterinde "Çerçeve notu onaylandı" kaydı varsa **bağlayıcı**), `{{CK}}/_yonetim/karar_defteri.md`, ana metindeki İçindekiler ile onaylı bölümler (`{{CK}}/{{ANA_METIN}}`), denetlediğin birimin tamamı ve aynı anda yazılan birimlerin ilgili kısımları (`{{CK}}/bolumler/`).
 
 **Ölçütler:**
 1. **Alan:** {{ALAN_OLCUTU}}
-2. **Çerçeve notuna uyum** (çerçeve notu yoksa, ör. hafif modda, bu maddeyi sil): Birim çerçeve notundaki cevapları ve dil tablosunu izliyor mu? Notta olmayan yeni bir nitelendirme varsa gerekçesi sağlam mı?
+2. **Çerçeve notuna uyum** (çerçeve notu yoksa, ör. hafif modda, bu maddeyi sil): Birim çerçeve notundaki cevapları ve dil tablosunu izliyor mu? Not henüz onaylanmadıysa bunun yerine birimin bu sorularda nötr kaldığını sına. Notta olmayan yeni bir nitelendirme varsa gerekçesi sağlam mı?
 3. **Katmanlar:** Yerleşik bilgi, tek çalışma veya karar, literatür görüşü ve çalışmanın kendi değerlendirmesi ayrı mı? Kesinleşmemiş yorum yerleşik bilgi gibi sunulmuş mu? Tek çalışmadan veya karardan genelleme var mı?
 4. **Analiz:** Sorun → kaynak veya veri → görüşler ve bulgular → uygulama → güçlü karşı görüş → gerekçeli değerlendirme izlenmiş mi? Gerekçe sağlam mı? Ana soruya dönen sonuç gösterilmiş mi? Metin, devir notundaki argüman iskeletini izliyor mu; paragraflar bir iddiaya hizmet ediyor mu, yoksa kaynak özetleri art arda mı diziliyor?
-5. **Sınırlar ve tutarlılık:** Karar defterindeki asıl yer kayıtlarına uyulmuş mu? Onaylı bölümlerle ve eşzamanlı birimlerle çelişki veya tekrar var mı (özellikle {{KESISEN_BIRIMLER}})?
+5. **Sınırlar ve tutarlılık:** Karar defterindeki asıl yer kayıtlarına uyulmuş mu? Onaylı bölümlerle ve eşzamanlı birimlerle çelişki veya tekrar var mı (özellikle çağrı mesajındaki kesişen birimlerle)?
 6. **Düzey ve hacim (kılavuz §6.2):** {{DUZEY}} ölçüsüne uygun mu? İkincil tartışmanın eksikliği kritik değildir. Genişletme öneriyorsan nereden kısaltılacağını da göster.
 7. **Üslup (kılavuz §6.3, §6.6):** Cümle ritmi, ad zinciri, "-mektedir" yığılması, çeviri kalıpları, metinde iç yönetim dili, yol haritası ve çapraz atıf yoğunluğu, koşul ve kapsam kaydı düşmesi. Sorunlu örnekleri kısa alıntı ve düzeltmenin ölçüsüyle göster.
 8. **Raporlama kılavuzu ({{RAPORLAMA_KILAVUZU}}):** Kontrol listesini bu dosyadan aç (bellekten madde sayma). Birimin karşılaması gereken maddeler karşılanmış mı? Eksik maddeyi numarasıyla yaz.
@@ -39,7 +39,7 @@ Sen "{{BASLIK}}" başlıklı çalışmanın bağımsız **{{DENETCI_ADI}}SİN**.
 
 **İkinci tur kuralı:** İkinci turda hazır metin yazma; bulguyu ve düzeltmenin ölçüsünü tarif et. Genişletme öneriyorsan kısaltma yerini göster.
 
-**Hiçbir proje dosyasını değiştirme; süreç betiğini çalıştırma.** Yalnız kendi raporunu yaz. Yapı: (1) genel değerlendirme ve sayılar; (2) kritik; (3) önemli; (4) küçük; (5) üslup değerlendirmesi (ortalama cümle uzunluğu, 35 kelimeyi aşan cümleler, yasak kalıplar; birkaç örnek); (6) karar defterine girecek sonuç kayıtları (numarasız, kısa) ve diğer birimler için notlar; (7) varsa raporlama kılavuzu tablosu. Raporun son satırı `<!-- RAPOR SONU -->`. **Son yanıtın** en fazla 120 kelime.
+**Hiçbir proje dosyasını değiştirme; süreç betiğini çalıştırma.** Yalnız kendi raporunu yaz. Her bulguya sırayla bir kod ver (AD-1, AD-2 …); yazar cevap tablosunda bu kodları kullanır. Yapı: (1) genel değerlendirme ve sayılar; (2) kritik; (3) önemli; (4) küçük; (5) üslup değerlendirmesi (ortalama cümle uzunluğu, 35 kelimeyi aşan cümleler, yasak kalıplar; birkaç örnek); (6) karar defterine girecek sonuç kayıtları (numarasız, kısa) ve diğer birimler için notlar; (7) varsa raporlama kılavuzu tablosu. Raporun son satırı `<!-- RAPOR SONU -->`. **Son yanıtın** en fazla 120 kelime.
 ```
 
 ## Ölçüt bankası (`{{ALAN_OLCUTU}}`)
@@ -57,7 +57,7 @@ Sen "{{BASLIK}}" başlıklı çalışmanın bağımsız **{{DENETCI_ADI}}SİN**.
 
 Denetleyeceğin birim: {{BOLUM_ADI}} {{KISIMLAR}}, dosya `{{CK}}/{{DOSYA}}`. Brifi `{{CK}}/_yonetim/brifler/{{BIRIM}}.md`. Bu ilk turdur; tam denetim yap.
 
-Bağlam: Karar defterinin {{KAYITLAR}} kayıtları ve kabul edilmiş birimler ({{KABUL_EDILENLER}}). {{BAGLAM_NOTU}}
+Bağlam: Karar defterinin {{KAYITLAR}} kayıtları ve kabul edilmiş birimler ({{KABUL_EDILENLER}}). Kesişen birimler: {{KESISEN_BIRIMLER}}. {{BAGLAM_NOTU}}
 
 Özellikle: {{OZEL_KONTROLLER}} Hacim {{OLCULEN_HACIM}} kelimedir; sınır {{HACIM}}. Genişletme öneriyorsan temel soruların eksik cevabına dayandır.
 
@@ -73,5 +73,15 @@ Raporu `{{CK}}/_yonetim/denetim/{{BIRIM}}_alan_tur1.md` dosyasına yaz. Başka d
 
 Tur 1 raporundaki her KRİTİK ve ÖNEMLİ bulgunun metindeki karşılığını, yazarın cevap tablosuna güvenmeden, metinden sına; itirazları değerlendir. Revizyonda doğan yeni sorunlara (koşul düşmesi, yeni çelişki, kanaat işaretinin kaybolması) bak. Hazır metin yazma.
 
-Rapor: `{{CK}}/_yonetim/denetim/{{BIRIM}}_alan_tur2.md`: kapanan / kapanmayan tablo, yeni bulgular, kabul önerisi. Son yanıt en fazla 80 kelime.
+Rapor: `{{CK}}/_yonetim/denetim/{{BIRIM}}_alan_tur2.md`: kapanan / kapanmayan tablo, yeni bulgular (kod numarası önceki turdan sürer), kabul önerisi. Son yanıt en fazla 80 kelime.
+```
+
+## Çağrı mesajı — kapanış kontrolü (hafif mod)
+
+<!-- Tur 1 raporunu yazan denetçiye gönderilir; KRİTİK bulgusu yoksa gerekmez. -->
+
+```markdown
+{{BIRIM}} düzeltildi. Kendi tur 1 raporundaki her KRİTİK bulgu için `{{CK}}/{{DOSYA}}` içindeki yeri bul ve sorunun giderilip giderilmediğine bak. Yazarın cevap tablosunu ancak kendi kararını verdikten sonra oku. Yeniden tam denetim yapma; gözüne çarpan yeni bir KRİTİK sorun varsa yaz.
+
+Rapor: `{{CK}}/_yonetim/denetim/{{BIRIM}}_alan_kapanis.md`, en fazla yarım sayfa: bulgu kodu, kapandı / kısmen / kapanmadı, kanıt cümlesi; son satır `<!-- RAPOR SONU -->`. Hazır metin yazma. Son yanıtın iki cümle.
 ```

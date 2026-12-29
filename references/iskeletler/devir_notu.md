@@ -13,9 +13,9 @@
 
 ## 2. Önce okunacaklar, bu sırayla
 
-1. `{{CK}}/_yonetim/orkestrator_promptu.md`: projeye uyarlanmış protokol ve kullanıcının asıl talimatı.
-2. `{{CK}}/_yonetim/proje_tanimi.md` ve `{{CK}}/_yonetim/ilerleme.md`: başlık, §3, §4, §7 ve §6'daki son günlük satırları.
-3. `{{CK}}/_yonetim/karar_defteri.md`: {{ONEMLI_KAYITLAR}} ve D bölümünün başı.
+1. `{{CK}}/_yonetim/orkestrator_promptu.md`: projeye uyarlanmış protokol.
+2. `{{CK}}/_yonetim/proje_tanimi.md` (§ 9'da kullanıcının asıl talimatı) ve `{{CK}}/_yonetim/ilerleme.md`.
+3. `{{CK}}/_yonetim/karar_defteri.md` (özellikle {{ONEMLI_KAYITLAR}}) ve `{{CK}}/_yonetim/denetim/revizyon_kararlari.md`.
 4. `{{CK}}/_yonetim/yazim_kilavuzu.md`: §1, §3, §6.
 5. Gerekirse `cerceve_notu.md` ve `kaynak_kaydi.md`.
 
@@ -49,7 +49,7 @@ Sohbet geçmişine değil, bu dosyalara güvenilir.
 
 ## 7. Geçersiz olanlar
 
-`ilerleme.md` içindeki oturum ve ajan kimlikleri {{GECERSIZ}}.
+`ilerleme.md` içindeki ajan kimlikleri yeni oturumda geçersizdir; yarım kalan birimi yeni bir yazar devralır (protokol § 6, "Devralma"). Ayrı yazar oturumlarının kimlikleri: {{GECERSIZ}} <!-- hesap değişiyorsa "geçersiz", değişmiyorsa "geçerli"; ayrı oturum yoksa "yok" -->.
 
 ## 8. Çıktılar
 

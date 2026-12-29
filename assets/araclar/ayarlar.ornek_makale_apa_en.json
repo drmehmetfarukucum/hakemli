@@ -45,6 +45,7 @@
   "bolumler": [
     {"etiket": null, "plan_adi": "Methods", "baslik": "Methods", "birimler": [{"kod": "M", "kisimlar": "I"}]},
     {"etiket": null, "plan_adi": "Results", "baslik": "Results", "birimler": [{"kod": "R", "kisimlar": "I"}]},
-    {"etiket": null, "plan_adi": "Discussion", "baslik": "Discussion", "birimler": [{"kod": "D", "kisimlar": "I"}]}
+    {"etiket": null, "plan_adi": "Discussion", "baslik": "Discussion", "birimler": [{"kod": "D", "kisimlar": "I"}]},
+    {"etiket": null, "plan_adi": "Declarations", "baslik": "Declarations", "birimler": []}
   ]
 }

@@ -14,6 +14,7 @@ import collections
 import datetime
 import difflib
 import json
+import os
 import pathlib
 import re
 import string
@@ -25,6 +26,7 @@ OK, NO, YOK = "✅", "🔴", "—"
 YORUM = re.compile(r"<!--.*?-->", re.S)
 ATIF_GRUP = re.compile(r"\[(-?@[^\]]+)\]")          # [@a], [@a; @b], [@a, s. 12], [-@a]
 DIPNOT = re.compile(r"\[\^([^\]]+)\]")
+CEVAP = re.compile(r"^#{3,4} +Denetim cevapları", re.M)
 # Erişim etiketleri (Türkçe ve İngilizce). Atıf içinde yalnız anahtardan sonraki virgüllü bileşen olarak,
 # metinde yalnız köşeli parantezin tek içeriği olarak aranır; [Özet](#ozet) bağlantısı etiket sayılmaz.
 ETIKET = (r"(?:tam\s+metin|[öo]zet|bibliyografik|ikincil\s+aktar[ıi]m|full\s+text|abstract|bibliographic"
@@ -45,6 +47,7 @@ KABUL = re.compile(r"kabul edildi|onaylandı|birleştirildi")
 TESLIM_SONRASI = ("teslim edildi", "denetimde", "revizyonda", "kabul edildi", "birleştirildi", "onaylandı")
 DEVIR = re.compile(r"^#{3,4} .*[Dd]evir notu", re.M)
 DEVAM = re.compile(r"DEVAM ED[İI]YOR")
+DEVAM_NOTU = re.compile(r"<!--\s*DEVAM ED[İI]YOR")
 # Betiğin hiçbir çalıştırmada denetleyemedikleri ve onları kimin denetlediği (rapora her zaman yazılır).
 DENETLENMEYEN = [
     ("İçerik ve kaynak doğruluğu (atfın cümleyi desteklemesi, sayılar, künye)", "kaynak ve alan denetçileri; örneklem denetçisi"),
@@ -197,6 +200,27 @@ def yorumsuz(t):
     return YORUM.sub(lambda m: "\n" * m.group().count("\n"), t)
 
 
+def rapor_yaz(yol, satirlar):
+    """Geçici dosyaya yazıp yerine koyar: yazım yarıda kalmaz, yol bir bağsa bağın gösterdiği dosya değişmez."""
+    yol.parent.mkdir(parents=True, exist_ok=True)
+    gecici = yol.with_name(yol.name + ".yeni")
+    if gecici.is_symlink():
+        gecici.unlink()
+    gecici.write_text("\n".join(satirlar), encoding="utf-8")
+    os.replace(str(gecici), str(yol))
+
+
+def teslim_eksigi(ad, t):
+    """Teslim ölçütü (protokol § 1 E.25): eksik olan, yoksa None. Özet dosyasında devir notu değil, dolu başlıklar aranır."""
+    sat = yorumsuz(t).splitlines()
+    if ad == "Oz_abstract.md":
+        dolu = [s for s in sat if s.strip()] + ["## "]
+        bos = [a for a, b in zip(dolu, dolu[1:]) if a.startswith("## ") and b.startswith("## ")]
+        return f"başlığı boş: {bos}" if bos else None
+    i = next((i for i, s in enumerate(sat) if DEVIR.match(s)), len(sat))
+    return None if any(s.strip() and not s.startswith("#") for s in sat[i + 1:]) else "dolu bir devir notu kısmı yok"
+
+
 def durum_duz(durum):
     """ilerleme.md durum hücresi: biçim işaretleri ve fazla boşluk atılır, küçük harfe çevrilir."""
     return " ".join(re.sub(r"[*_`]", "", durum).split()).lower()
@@ -248,7 +272,8 @@ class Denetim:
         sk = "|".join(re.escape(k) for k in ayar["sayi_sonrasi_kelimeler"])
         self.sayi_re = re.compile(r"(\d)\.(\s+(?:" + sk + r"))") if sk else None
         bas = "|".join(re.escape(b) for b in ayar["birim_sonu_basliklari"])
-        self.birim_sonu = re.compile(r"^### (" + bas + r")", re.M)
+        # Devir notu her zaman metnin dışındadır: iskelet, kaynakçadan önce oraya yazılır.
+        self.birim_sonu = re.compile(r"^### (" + bas + r"|.*[Dd]evir notu)", re.M)
         self.bolum_sonu = re.compile(r"^### .*" + ayar["bolum_sonu_deseni"], re.M | re.I)
         self.anahtarli = ayar["atif_turu"] == "anahtar"
 
@@ -262,17 +287,19 @@ class Denetim:
                               "Dosyayı kurun ya da ayarda \"hacim\" alanını doldurun")
         t = oku(yol)
         b1, b2 = self.a["kilavuz_hacim_bolumu"]
-        if b1 not in t:
+        m1 = re.search("^" + re.escape(b1), t, re.M)
+        if not m1:
             return {}
-        bas = t.index(b1)
-        son = t.index(b2, bas) if b2 in t[bas:] else len(t)
+        bas = m1.start()
+        m2 = re.compile("^" + re.escape(b2), re.M).search(t, bas)
+        son = m2.start() if m2 else len(t)
         adlar = set(self.a["birimler"]) | set(self.a["takma_adlar"])
         sinir = {}
         for sat in yorumsuz(t[bas:son]).splitlines():
             if not sat.strip().startswith("|") or "{{" in sat:  # doldurulmamış satır yer tutucu olarak raporlanır
                 continue
             h = [x.strip() for x in sat.strip().strip("|").split("|")]
-            if h[0].startswith(("Birim", "---", ":-")):
+            if h[0].startswith(("Birim", "---", ":-")) or "plan onayından sonra" in " ".join(h[1:]).lower():
                 continue
             ad_l = [x.strip("*` ") for x in re.split(r",\s*", h[0])]
             sayi = re.findall(r"\d[\d.]*", h[1]) if len(h) > 1 else []
@@ -292,8 +319,9 @@ class Denetim:
         return sinir
 
     def govde(self, t):
-        m = self.birim_sonu.search(t)
-        return t[:m.start()] if m else t
+        # Özet dosyasında devir notu bulunmayabilir; denetim cevapları orada da metin değildir.
+        son = [m.start() for m in (self.birim_sonu.search(t), CEVAP.search(t)) if m]
+        return t[:min(son)] if son else t
 
     @staticmethod
     def kaynakca_kismi(t):
@@ -310,7 +338,7 @@ class Denetim:
 
     @staticmethod
     def temizle(m):
-        return re.sub(r"\[\^[^\]]+\]|\[-?@[^\]]+\]", "", YORUM.sub("", m))
+        return re.sub(r"[ \t]*(?:\[\^[^\]]+\]|\[-?@[^\]]+\])", "", YORUM.sub("", m))
 
     def kelime(self, m):
         satir = [re.sub(r"[#*|>]", " ", s) for s in self.temizle(m).split("\n") if not s.startswith("|---")]
@@ -336,10 +364,11 @@ class Denetim:
         sonuc = []
         for p in paragraflar:
             p = re.sub(r"[*_`]", "", p)
-            p = re.sub(r"<[^>]+>", "URL", p)
+            p = re.sub(r"<https?://[^>\s]+>", "URL", p)  # "p<0,05 … n>100" bağlantı değildir
+            p = re.sub(r"</?[A-Za-z]+/?>", "", p)
             p = re.sub(r"(\d)\.(\d)", r"\1§\2", p)
             p = re.sub(r"\b([IVX]+)\.(?=[A-Z0-9])", r"\1§", p)
-            p = re.sub(r"\b([A-ZÇĞİÖŞÜ])\.", r"\1§", p)
+            p = re.sub(r"\b([A-ZÀ-ÖØ-ÞĞİŞ])\.", r"\1§", p)
             if self.kis_re:
                 p = self.kis_re.sub(r"\1§", p)
             if self.sayi_re:
@@ -366,9 +395,24 @@ class Denetim:
             return re.findall(r"^\s*[-*]?\s*\[@([^\]\s;,]+)\]", tanim_metni, re.M), self.anahtarlar(m)
         return re.findall(r"^\[\^([^\]]+)\]:", tanim_metni, re.M), DIPNOT.findall(m)
 
+    @staticmethod
+    def ham_anahtarlar(govde, tanimli):
+        """Atıf sayılmayan anahtarlar: '[bkz. @x]' ve metinde '(bkz. @x)'. E-posta adresi ve bağlantı sayılmaz;
+        köşeli parantez dışındaki @… yalnız kaynakçada tanımlı bir anahtarsa sayılır."""
+        t = ATIF_GRUP.sub("", YORUM.sub("", govde))
+        isaret = r"(?<![\w.@/])@(\w[^\s,;\[\]()]*)"
+        icte = [k for p in re.findall(r"\[[^\[\]]*\]", t) for k in re.findall(isaret, p)]
+        dista = [k for k in re.findall(isaret, re.sub(r"\[[^\[\]]*\]", "", t)) if k.rstrip(".:") in tanimli]
+        return ["@" + k.rstrip(".:") for k in icte + dista]
+
     def atif_sorunlari(self, ad, govde, tan_l, kir):
-        """Yinelenen tanım ve atıf türüyle uyuşmayan işaret; kırmızı varsa True."""
+        """Yinelenen tanım, atıf türüyle uyuşmayan veya atıf sayılmayan işaret; kırmızı varsa True."""
         sorun = False
+        ham = self.ham_anahtarlar(govde, set(tan_l)) if self.anahtarli else []
+        if ham:
+            self.kirmizi(kir, ad, f"{len(ham)} kaynak anahtarı köşeli parantezin başında değil, atıf sayılmaz (ör. {ham[:3]}); "
+                                  "ön söz dışarıda yazılmalı: bkz. [@anahtar]")
+            sorun = True
         cift = sorted(k for k, n in collections.Counter(tan_l).items() if n > 1)
         if cift:
             tur = "kaynak anahtarı" if self.anahtarli else "dipnot etiketi"
@@ -389,7 +433,7 @@ class Denetim:
         return sorun
 
     def desen_bul(self, desenler, m):
-        t = self.temizle(m)
+        t = re.sub(r"(?<=\S)[ \t]*\n[ \t]*(?=[^\W\d_])", " ", self.temizle(m))  # satır sonunda bölünen kalıp da bulunur
         bulgu = []
         for d in desenler:
             for b in re.finditer(d, t):
@@ -401,7 +445,8 @@ class Denetim:
         c = self.cumleler(m)
         uz = [len(x.split()) for x in c]
         return {
-            "kelime": self.kelime(m), "ic": self.desen_bul(self.ic_dil, m), "eski": self.desen_bul(self.eski, m),
+            "kelime": self.kelime(m), "ic": self.desen_bul(self.ic_dil, g),  # dipnot metni de okura görünür
+            "eski": self.desen_bul(self.eski, m),
             "ort": sum(uz) / len(uz) if uz else 0, "uzun": [x for x in c if len(x.split()) > self.uzun],
         }
 
@@ -455,13 +500,16 @@ class Denetim:
             self.kirmizi(kir, b, f"ilerleme.md durumu \"{durum[:40]}\" ama dosya yok")
             return [b, kisa] + [YOK] * 8 + [f"{NO} dosya yok"]
         tum = oku(yol)
+        # Yazımı süren birimde ("DEVAM EDİYOR" notlu) henüz yazılmamış olan şey kırmızı değil not olur; yazılmış yanlış kırmızı kalır.
+        suruyor = dd.startswith(("yazımda", "başlatılıyor")) and bool(DEVAM_NOTU.search(tum))
+        ertele, eksik_isareti = ([], YOK) if suruyor else (kir, NO)
         g = self.govde(tum)
         o = self.olc(g)
         m = self.metin_ayir(g)
         if self.anahtarli:
             kc = self.kaynakca_kismi(tum)
-            if kc is None:
-                self.kirmizi(kir, b, "\"### Birim kaynakçası\" başlığı yok; kaynak tanımları okunamadı")
+            if kc is None and yol.name != "Oz_abstract.md":  # özet dosyasında atıf ve kaynakça bulunmaz
+                self.kirmizi(ertele, b, "\"### Birim kaynakçası\" başlığı yok; kaynak tanımları okunamadı")
             tan_l, ref_l = self.atif(kc or "", m)
         else:
             tan_l, ref_l = self.atif(tum, m)
@@ -469,19 +517,17 @@ class Denetim:
         isaret = len(ref_l)
         say = len(ref) if self.anahtarli else len(tan)
         sorun = self.atif_sorunlari(b, g, tan_l, kir)
-        if b not in sinir:
-            self.kirmizi(kir, b, "hacim sınırı yok (yazim_kilavuzu.md §6.2 tablosunda veya ayardaki 'hacim' alanında satırı yok)")
         alt, ust, dn = sinir.get(b, (0, 10**9, 10**9))
-        h = OK if alt <= o["kelime"] <= ust else NO
-        if h == NO:
-            self.kirmizi(kir, b, f"hacim {o['kelime']} kelime; sınır {alt}–{ust}")
+        h = OK if alt <= o["kelime"] <= ust else NO if o["kelime"] > ust else eksik_isareti
+        if h != OK:
+            self.kirmizi(kir if o["kelime"] > ust else ertele, b, f"hacim {o['kelime']} kelime; sınır {alt}–{ust}")
         d = OK if say <= dn else NO
         if d == NO:
             self.kirmizi(kir, b, f"{say} {'kaynak' if self.anahtarli else 'dipnot'}; üst sınır {dn}")
         fark = sorted(ref - tan) if self.anahtarli else sorted((ref - tan) | (tan - ref))
-        rt = OK if not fark and not sorun else NO
+        rt = NO if sorun else eksik_isareti if fark else OK
         if fark:
-            self.kirmizi(kir, b, f"atıf eşleşmesi bozuk: {fark[:6]}")
+            self.kirmizi(ertele, b, f"atıf eşleşmesi bozuk: {fark[:6]}")
         if self.anahtarli and tan - ref:
             self.notlar.append(f"{b}: birim kaynakçasında olup metinde atıf yapılmayan anahtar "
                                f"({len(tan - ref)}): {sorted(tan - ref)[:6]}")
@@ -491,12 +537,17 @@ class Denetim:
         es = OK if not o["eski"] else NO
         if o["eski"]:
             self.kirmizi(kir, b, f"eski kalıp ({len(o['eski'])}): {o['eski'][:3]}")
-        or_ = OK if self.ort_alt <= o["ort"] <= self.ort_ust else NO
-        if or_ == NO:
-            self.kirmizi(kir, b, f"ortalama cümle {o['ort']:.1f} kelime; hedef {self.ort_alt}–{self.ort_ust}")
+        or_ = OK if self.ort_alt <= o["ort"] <= self.ort_ust else eksik_isareti
+        if or_ != OK:
+            self.kirmizi(ertele, b, f"ortalama cümle {o['ort']:.1f} kelime; hedef {self.ort_alt}–{self.ort_ust}")
         uz = OK if not o["uzun"] else NO
         if o["uzun"]:
             self.kirmizi(kir, b, f"{len(o['uzun'])} cümle {self.uzun} kelimeyi aşıyor; ilki: {o['uzun'][0][:90]}…")
+        if suruyor and ertele:
+            self.notlar.append(f"{b}: yazım sürüyor; teslime kadar kapanacak ölçüler: "
+                               + "; ".join(x[len(f"- **{b}:** "):] for x in ertele))
+        if b not in sinir:
+            self.kirmizi(kir, b, "hacim sınırı yok (yazim_kilavuzu.md §6.2 tablosunda veya ayardaki 'hacim' alanında satırı yok)")
         rap = kay = YOK
         raporlar = []
         tur = re.match(r"(revizyonda|denetimde)\s*\(\s*tur\s*(\d+)", dd)
@@ -507,11 +558,15 @@ class Denetim:
             if rap == NO:
                 sayi = ", ".join(f"{k.format(kod=b)}: {len(x)}" for k, x in zip(self.a["rapor_kaliplari"], bulunan))
                 self.kirmizi(kir, b, f"kabul edilmiş, ama denetim raporu eksik ({sayi})")
-            aranan = self.a["kabul_kaydi_ozel"].get(b, self.a["kabul_kaydi"].format(kod=b))
-            var = aranan in kd
+            ozel = self.a["kabul_kaydi_ozel"].get(b)
+            aranan = ozel or self.a["kabul_kaydi"].format(kod=b)
+            # Kabul, kaydın başlığında aranır. "B kabul edilmedi", "kabul edilemez", "B kabulü reddedildi" kabul kaydı değildir.
+            yer = kd if ozel else "\n".join(re.findall(r"^### K-.*$", kd, re.M))
+            ek = r"(?:üyle(?!\s+ilgili))?" if aranan.endswith("kabul") else ""      # "K-034 — … — B1a kabulüyle" de kabul kaydıdır
+            var = re.search(rf"(?<!\w){re.escape(aranan)}{ek}(?!\w)(?!\s+edil(?:me|eme))", yer) is not None
             kay = OK if var else NO
             if not var:
-                self.kirmizi(kir, b, f"kabul edilmiş, ama karar defterinde \"{aranan}\" bulunamadı")
+                self.kirmizi(kir, b, f"kabul edilmiş, ama karar defterinde{'' if ozel else ' kayıt başlığı olarak'} \"{aranan}\" bulunamadı")
         elif tur:
             adlar = [k.format(kod=b).replace("*", tur.group(2)) for k in self.a["rapor_kaliplari"]]
             eksik = [x for x in adlar if not (self.den / x).exists()]
@@ -526,11 +581,10 @@ class Denetim:
             if tur.group(1) == "revizyonda" and not self.revizyon_kaydi(b, tur.group(2)):
                 self.kirmizi(kir, b, f"revizyon mesajı kayıtsız: denetim/revizyon_kararlari.md'de "
                                      f"\"{b}, tur {tur.group(2)}\" başlıklı kayıt yok")
-        bitis = (self.a["rapor_bitis_isareti"] or "").strip()
-        yarim = [r.name for r in raporlar if bitis and (oku(r).rstrip().splitlines() or [""])[-1].strip() != bitis]
+        yarim = self.yarim(raporlar)
         if yarim:
             rap = NO
-            self.kirmizi(kir, b, f"rapor yarım görünüyor (son satırda \"{bitis}\" yok): {yarim}")
+            self.kirmizi(kir, b, yarim)
         tut = []
         if bekliyor:
             tut.append("durum 'bekliyor' ama dosya var")
@@ -555,6 +609,12 @@ class Denetim:
                 rt, ic, es, f"{or_} {o['ort']:.1f}", f"{uz} {len(o['uzun'])}", f"{rap} / {kay}",
                 f"{OK if not tut and not iz else NO}"]
 
+    def yarim(self, raporlar):
+        """Bitiş işareti taşımayan raporların açıklaması; hepsi tamsa boş metin."""
+        bitis = (self.a["rapor_bitis_isareti"] or "").strip()
+        ad = [r.name for r in raporlar if bitis and (oku(r).rstrip().splitlines() or [""])[-1].strip() != bitis]
+        return f"rapor yarım görünüyor (son satırda \"{bitis}\" yok): {ad}" if ad else ""
+
     def revizyon_kaydi(self, b, n):
         """revizyon_kararlari.md'de '## <BİRİM>, tur n' benzeri başlık ('B1a — tur 1', 'B1a (tur 1)' da olur)."""
         yol = self.den / "revizyon_kararlari.md"
@@ -568,12 +628,13 @@ class Denetim:
         n0 = len(kir)
         if dd.startswith(TESLIM_SONRASI) and DEVAM.search(tum):
             self.kirmizi(kir, b, f"durum \"{dd[:30]}\", ama dosyada \"DEVAM EDİYOR\" notu kalmış")
-        # Devir notu teslim ölçütüdür; kabulden sonra birim dosyası yalnız arşivdir.
-        if dd.startswith(("teslim edildi", "denetimde", "revizyonda")) and not DEVIR.search(tum):
-            self.kirmizi(kir, b, f"durum \"{dd[:30]}\", ama dosyada devir notu kısmı yok (teslim ölçütü)")
-        if dd.startswith(("yazımda", "başlatılıyor")) and DEVIR.search(tum) and not DEVAM.search(tum):
-            self.notlar.append(f"{b}: teslim edilmiş görünüyor; durumu güncelle (durum \"{dd[:30]}\", ama devir "
-                               "notu var ve DEVAM EDİYOR notu yok)")
+        # Kabulden sonra birim dosyası yalnız arşivdir; teslim ölçütü aranmaz.
+        eksik = teslim_eksigi(self.a["birimler"][b], tum)
+        if dd.startswith(("teslim edildi", "denetimde", "revizyonda")) and eksik:
+            self.kirmizi(kir, b, f"durum \"{dd[:30]}\", ama dosyada {eksik} (teslim ölçütü)")
+        if dd.startswith(("yazımda", "başlatılıyor")) and not eksik and not DEVAM.search(tum):
+            self.notlar.append(f"{b}: teslim edilmiş görünüyor; durumu güncelle (durum \"{dd[:30]}\", ama teslim "
+                               "ölçütü tamam ve DEVAM EDİYOR notu yok)")
         iz = []
         n = len(re.findall(r"^### .*[Dd]evir notu", tum, re.M))
         if n > 1:
@@ -641,7 +702,7 @@ class Denetim:
         if fark:
             self.kirmizi(kir, "Ana metin", f"atıf eşleşmesi bozuk: {fark[:6]}")
         for p in re.split(r"\n(?=## )", tum[bas:son]):
-            ad = next((k for k in self.a["bolumler"] if p.lstrip().startswith(f"## {k}")), None)
+            ad = next((k for k in self.a["bolumler"] if re.match(rf"## {re.escape(k)}(?!\w)", p.lstrip())), None)
             if ad is None:
                 continue
             rapor = self.a["surec_raporu"].get(ad)
@@ -703,15 +764,18 @@ class Denetim:
         if not dolu:
             self.atlanan.append("çerçeve notu yok veya yalnız başlık: çerçeve notu raporları aranmadı")
             return
-        eksik = [k.format(kod="CN") for k in self.a["rapor_kaliplari"] if not list(self.den.glob(k.format(kod="CN")))]
-        if not eksik:
+        bulunan = {k.format(kod="CN"): sorted(self.den.glob(k.format(kod="CN"))) for k in self.a["rapor_kaliplari"]}
+        eksik = [k for k, r in bulunan.items() if not r]
+        ne = "; ".join(x for x in (f"denetim raporu henüz yok: {eksik}" if eksik else "",
+                                   self.yarim([r for x in bulunan.values() for r in x])) if x)
+        if not ne:
             return
         if "çerçeve" in onay.lower():
-            self.kirmizi(kir, "Çerçeve notu", f"onaya sunulmuş (ilerleme.md §3), ama denetim raporu yok: {eksik}")
+            self.kirmizi(kir, "Çerçeve notu", f"onaya sunulmuş (ilerleme.md §3), ama {ne}")
         elif "çerçeve notu onaylandı" in (ilr_met + kd).lower():
-            self.kirmizi(kir, "Çerçeve notu", f"onaylandı diye kayıtlı, ama denetim raporu yok: {eksik}")
+            self.kirmizi(kir, "Çerçeve notu", f"onaylandı diye kayıtlı, ama {ne}")
         else:
-            self.notlar.append(f"Çerçeve notu dolu, denetim raporu henüz yok: {eksik}")
+            self.notlar.append(f"Çerçeve notu dolu, {ne}")
 
     def calistir(self):
         kir = list(self.ayar_kir)
@@ -746,9 +810,10 @@ class Denetim:
                          + ", ".join(f"K-{n}" for n in cift))
         numara = sorted({int(n) for n in re.findall(r"^### K-(\d{3})", kd, re.M)})
         onay_bas = re.escape(self.a["ilerleme"]["onay"])
-        onay = re.search(onay_bas + r"\s+(.+?)\n\n", ilr_met + "\n\n", re.S)
+        m = re.search(onay_bas + r"[^\n]*\n(.*?)(?=^## |\Z)", ilr_met, re.S | re.M)
+        onay = " ".join(m.group(1).split()) if m else ""
         self.devir_notu(ilr_met, numara, kir)
-        self.cerceve_notu(onay.group(1) if onay else "", ilr_met, kd, kir)
+        self.cerceve_notu(onay, ilr_met, kd, kir)
         if not kdy.exists():
             self.atlanan.append("karar_defteri.md yok: kabul kaydı ve karar numaraları denetlenmedi")
         if self.ilr_baslik_yok:
@@ -765,7 +830,7 @@ class Denetim:
              f"Üretim: {z}. Bu dosya `_araclar/surec_denetimi.py` tarafından üretilir; elle düzenlenmez.", ""]
         c += ["## Dosyalardan okunan değerler", "",
               f"- Son karar numarası: {f'K-{numara[-1]:03d}' if numara else 'yok'}",
-              f"- Bekleyen onay noktası: {onay.group(1).strip() if onay else 'bulunamadı'}",
+              f"- Bekleyen onay noktası: {onay or ('boş' if m else 'bulunamadı')}",
               f"- Hacim sınırı okunan birim sayısı: {len(sinir)}",
               f"- Kırmızı madde sayısı: {len(kir)}", ""]
         c += ["## Birimler", ""]
@@ -777,15 +842,14 @@ class Denetim:
         c += ["", "## Kırmızı maddeler", ""] + (kir or ["Kırmızı madde yok."]) + [""]
         if self.notlar:
             c += ["## Notlar", ""] + [f"- {n}" for n in self.notlar] + [""]
-        c += ["## Betiğin denetlemedikleri", "", "Hiçbir çalıştırmada (yanında denetleyen):", ""]
-        c += [f"- {ne} — {kim}" for ne, kim in DENETLENMEYEN]
-        c += ["", "Bu çalıştırmada atlananlar:", ""] + [f"- {x}" for x in self.atlanan or ["Yok."]] + [""]
         c += ["## Ölçüm notu", "",
               "Kelime sayısı atıfları ve birim sonu kısımlarını dışarıda bırakır, başlıkları içerir. Cümle "
               "ölçümü kısaltmaları ve tarihleri korumaya çalışan basit bir ayırıcıyla yapılır; kısa farklar "
               "normaldir. Her kırmızı maddenin gerekçesi karar defterinin D bölümündedir.", ""]
-        self.den.mkdir(parents=True, exist_ok=True)
-        self.rapor.write_text("\n".join(c), encoding="utf-8")
+        c += ["## Betiğin denetlemedikleri", "", "Hiçbir çalıştırmada (yanında denetleyen):", ""]
+        c += [f"- {ne} — {kim}" for ne, kim in DENETLENMEYEN]
+        c += ["", "Bu çalıştırmada atlananlar:", ""] + [f"- {x}" for x in self.atlanan or ["Yok."]] + [""]
+        rapor_yaz(self.rapor, c)
         print(f"Rapor: {self.rapor}\nKırmızı madde: {len(kir)}")
         return 1 if kir else 0
 
@@ -794,15 +858,12 @@ def hata_raporu(kok, mesaj):
     """Betik çalışamadığında eski raporun yerinde kalmaması için kısa bir rapor yazar."""
     if not (kok / "_yonetim").is_dir():
         return
-    den = kok / "_yonetim" / "denetim"
-    den.mkdir(exist_ok=True)
     z = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
-    (den / "surec_durumu.md").write_text("\n".join([
+    rapor_yaz(kok / "_yonetim" / "denetim" / "surec_durumu.md", [
         "# Süreç durumu", "",
         f"Üretim: {z}. Bu dosya `_araclar/surec_denetimi.py` tarafından üretilir; elle düzenlenmez.", "",
         f"**Betik hata verdi:** {mesaj}", "",
-        "Denetim yapılamadı; önceki sonuç geçerli değildir. Hata giderilince betik yeniden çalıştırılır.", ""]),
-        encoding="utf-8")
+        "Denetim yapılamadı; önceki sonuç geçerli değildir. Hata giderilince betik yeniden çalıştırılır.", ""])
 
 
 def main():
@@ -810,6 +871,13 @@ def main():
     p.add_argument("--ayar", default=str(ARACLAR / "surec_ayarlari.json"))
     arg = p.parse_args()
     kok = (ARACLAR / VARSAYILAN["cikti_klasoru"]).resolve()
+    try:  # ayar hatalı olsa da hata raporu doğru klasöre yazılsın; bulunan ad bir çıktı klasörü değilse atlanır
+        ham = pathlib.Path(arg.ayar).read_text(encoding="utf-8-sig", errors="replace")
+        for ad in re.findall(r'"cikti_klasoru"\s*:\s*"([^"\n]+)"', ham):
+            if (ARACLAR / ad / "_yonetim").is_dir():
+                kok = (ARACLAR / ad).resolve()
+    except OSError:
+        pass
     try:
         ayar, kir = ayar_oku(pathlib.Path(arg.ayar))
         kok = (ARACLAR / ayar["cikti_klasoru"]).resolve()
