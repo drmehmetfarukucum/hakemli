@@ -42,6 +42,8 @@ Bu klasör skill'le birlikte gelir ama **kendiliğinden kurulmaz**. Orkestratör
 
 ## Gereken ortam
 
+Araçlar macOS'ta geliştirildi ve denendi; Windows'ta denenmedi. `uret.sh` Bash ister.
+
 - **Süreç betiği:** Python 3.9 veya üstü; ek paket yok.
 - **Word/PDF:** Node.js 18 veya üstü. İlk çalıştırmada `uret.sh` iki npm paketini (`docx@9.14.0`, `jszip@3.10.2`) sistem geneline değil, yerel bir klasöre kurar (varsayılan `~/.cache/hakemli/node_env`, `TEZ_DOCX_ORTAM` ile değişir); bunun için internet gerekir. İçindekiler sayfa numaraları ve PDF için macOS ve Microsoft Word gerekir; Word, belgeyi kendi korumalı klasöründe işler ve ilk çalıştırmada macOS izin isteyebilir. Word yoksa `--word-yok` ile yalnız `.docx` üretilir. Word adımının süre sınırı `TEZ_WORD_SURE` (saniye; varsayılan 3600) ile değişir; 72 bin kelime ve 860 dipnotluk bir tez yaklaşık 23 dakika sürdü. Word adımı başarısız olur veya süre dolarsa araç yalnız kendi açtığı belgeyi kaydetmeden kapatır ve Word'ün uyarı ayarını (display alerts) eski değerine döndürür; yapamazsa bunu bildirim bloğunda söyler. Python, pandoc ve LibreOffice gerekmez.
 
@@ -126,6 +128,7 @@ Dosyalar:
 - **Şekil:** Ayrı bir satırda `![Şekil 1. Başlık](sekiller/sekil1.png)`. Yol çıktı klasörüne göredir ve proje klasörünün içinde kalmalıdır; PNG ve JPEG desteklenir (SVG önce PNG'ye çevrilir). Şekil metin genişliğine sığdırılır, başlığı altına yazılır. Dosya bulunamazsa, proje klasörünün dışındaysa veya şekil cümlenin içindeyse doğrulama KALDI verir.
 - **Bölümler:** Ana metindeki her `## ` bölümü `ayarlar.json` → `bolumler` listesinde olmalıdır (ör. `Sonuç`, `Beyanlar`; birimi yoksa `"birimler": []`). Listede olmayan bölüm belgeye girmez ve doğrulama KALDI verir. Giriş'ten önceki ilk `## ` başlığı, altında yalnız kapak bilgisi (italik nitelik satırı, durum tarihi, alıntı bloğu) varsa alt başlık sayılır. Özet ana metne yazılmaz, `oz_dosyasi`'ndan basılır.
 - **Yıldız:** Tablodaki anlamlılık yıldızı ters bölüyle yazılır (`1,45\*`); çıplak `*` italik işareti sayılır.
+- **Üretilmeyenler:** Araç Tablolar Dizini ve Şekiller Dizini üretmez; kurum kılavuzu istiyorsa Word'de elle eklenir. Özgeçmiş kendiliğinden eklenmez; kullanıcı metnini verirse `bolumler` listesine eklenen bir `## ` bölümü olarak basılır. Orkestratör bunları kullanıcıya teslimden önce söyler (protokol § 1 G).
 
 ## Metin nereden okunur
 

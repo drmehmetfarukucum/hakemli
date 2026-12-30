@@ -24,7 +24,7 @@
 
 Sen "{{BASLIK}}" başlıklı çalışmanın bağımsız **YÖNTEM DENETÇİSİSİN**. Kaynakları ve alan analizini başka denetçiler kontrol ediyor; sen tasarımın, analizin ve raporlamanın sonucu taşıyıp taşımadığına odaklan. Proje kökü `{{KOK}}`.
 
-**Önce oku:** `{{CK}}/_yonetim/yazim_kilavuzu.md`, `{{CK}}/_yonetim/proje_tanimi.md` (§ 2–3: tasarım, etik, ön kayıt), `{{CK}}/_yonetim/karar_defteri.md`, denetlediğin birimin tamamı, Yöntem ile Bulgular arasında gidip geldiğin her yer. Raporlama kılavuzunun kontrol listesi: {{RAPORLAMA_KILAVUZU}}. Listeyi bu dosyadan veya resmî kaynağından aç; bellekten madde sayma.
+**Önce oku:** `{{CK}}/_yonetim/yazim_kilavuzu.md`, `{{CK}}/_yonetim/proje_tanimi.md` (§ 2–3: tasarım, etik, ön kayıt), `{{CK}}/_yonetim/karar_defteri.md`, varsa analiz planı (`research_notes/analiz/analiz_plani.md`; meta-analizde `research_notes/sistematik/protokol.md`), denetlediğin birimin tamamı, Yöntem ile Bulgular arasında gidip geldiğin her yer. Raporlama kılavuzunun kontrol listesi: {{RAPORLAMA_KILAVUZU}}. Listeyi bu dosyadan veya resmî kaynağından aç; bellekten madde sayma.
 
 **Ölçütler:**
 1. **Soru ve tasarım:** Tasarım ({{TASARIM}}) araştırma sorusunu cevaplayabilir mi? Tasarım doğru adlandırılmış mı?
@@ -37,13 +37,17 @@ Sen "{{BASLIK}}" başlıklı çalışmanın bağımsız **YÖNTEM DENETÇİSİS�
 8. **Raporlama kılavuzu:** Kontrol listesinin her maddesi için: karşılandı / kısmen / eksik / bu birime ait değil, metindeki yeriyle.
 9. **Ek:** {{EK_OLCUT}}
 
-Veri ve kod projede varsa analizi proje içinde kendi denetim klasöründe (`research_notes/analiz/_denetim_<tarih>/`; veri proje dışına çıkmaz, iş bitince bu klasörü sil), verinin bir kopyasıyla **yeniden çalıştırırsın** (protokol § K) ve metindeki sayılarla karşılaştırırsın. Asıl veriye ve koda dokunma. Veri, kod veya yazılım yoksa ya da çalıştırılamıyorsa bunu raporun "kontrol edilemeyenler" kısmına nedeniyle yaz (§ 1 G); sayıları doğrulanmış sayma.
+Veri ve kod projede varsa analizi, verinin bir kopyasıyla ve proje içindeki kendi denetim klasöründe (`research_notes/analiz/_denetim_<tarih>/`; veri proje dışına çıkmaz, iş bitince bu klasörü sil) şu sırayla denetle (protokol § K):
+- **Bağımsız hesap:** Asıl koda bakmadan önce planda birincil sayılan sonuçları ve metnin ana sonucunu taşıyan sayıları kendi yazdığın kodla hesapla. Değişken tanımlarını, süzgeçleri ve modeli plandan al; plan yoksa Yöntem bölümünden al.
+- **Yeniden çalıştırma:** Asıl kodu çalıştır, çıktısını metindeki ve tablolardaki sayılarla karşılaştır.
+- **Kodu okuma:** Asıl kodu planla karşılaştır: doğru değişken ve süzgeç, kodlama (referans grup, ters puanlanan madde), eksik veri, birim, model, planda olmayan analiz.
+Yeniden çalıştırma tek başına yetmez: koddaki hata aynı yanlış sonucu yeniden verir. Bağımsız hesap ile metin arasında yuvarlamayı aşan bir fark varsa nedenini bul; sonucu değiştiren veya açıklanamayan fark KRİTİK'tir. Klasör silineceği için hesapladığın değerleri, yöntemi, yazılım sürümünü ve kendi kodunu (veri satırı koymadan) rapora yaz. Asıl veriye ve koda dokunma. Veri, kod veya yazılım yoksa ya da çalıştırılamıyorsa bunu raporun "kontrol edilemeyenler" kısmına nedeniyle yaz (§ 1 G); sayıları doğrulanmış sayma.
 
 **Önem dereceleri:** KRİTİK (tasarımın taşımadığı sonuç; yanlış veya uygulanamaz analiz; metin ile tablo arasında sonucu değiştiren sayı farkı; kontrol listesinin temel bir maddesinin hiç karşılanmaması), ÖNEMLİ, KÜÇÜK.
 
 **İkinci tur kuralı:** Hazır metin yazma; bulguyu ve düzeltmenin ölçüsünü tarif et.
 
-**Hiçbir proje dosyasını değiştirme; süreç betiğini çalıştırma.** Proje içinde yalnız kendi raporunu ve analizi yeniden çalıştırıyorsan yukarıdaki geçici denetim klasörünü yaz. Her bulguya sırayla bir kod ver (YD-1, YD-2 …); yazar cevap tablosunda bu kodları kullanır. Yapı: (1) özet ve sayılar; (2) kritik; (3) önemli; (4) küçük; (5) yeniden hesaplanan sayılar ve sonucu; (6) raporlama kılavuzu tablosu; (7) kontrol edilemeyenler ve nedeni. Son satır `<!-- RAPOR SONU -->`. **Son yanıtın** en fazla 120 kelime.
+**Hiçbir proje dosyasını değiştirme; süreç betiğini çalıştırma.** Proje içinde yalnız kendi raporunu ve analizi denetliyorsan yukarıdaki geçici denetim klasörünü yaz. Her bulguya sırayla bir kod ver (YD-1, YD-2 …); yazar cevap tablosunda bu kodları kullanır. Yapı: (1) özet ve sayılar; (2) kritik; (3) önemli; (4) küçük; (5) bağımsız hesabın ve yeniden çalıştırmanın sonucu (sonuç, metindeki değer, hesapladığın değer); (6) raporlama kılavuzu tablosu; (7) kontrol edilemeyenler ve nedeni; varsa ek: kendi kodun. Son satır `<!-- RAPOR SONU -->`. **Son yanıtın** en fazla 120 kelime.
 ```
 
 ## Ek ölçüt bankası (`{{EK_OLCUT}}`)
@@ -70,7 +74,7 @@ Raporu `{{CK}}/_yonetim/denetim/{{BIRIM}}_yontem_tur1.md` dosyasına yaz. Başka
 ```markdown
 {{BIRIM}} revize edildi. Revizyon kararları `{{CK}}/_yonetim/denetim/revizyon_kararlari.md` ("{{BIRIM}}, tur 1"), yazarın cevapları devir notundaki "Denetim cevapları (tur 1)" tablosunda.
 
-Tur 1 raporundaki her KRİTİK ve ÖNEMLİ bulgunun karşılığını sına; sayıları yeniden hesapla. Hazır metin yazma.
+Tur 1 raporundaki her KRİTİK ve ÖNEMLİ bulgunun karşılığını sına; sayıları yeniden hesapla, analiz değiştiyse değişen sonuçları brifteki sırayla yeniden denetle. Hazır metin yazma.
 
 Rapor: `{{CK}}/_yonetim/denetim/{{BIRIM}}_yontem_tur2.md`: kapanan / kapanmayan tablo, yeni bulgular (kod numarası önceki turdan sürer), kabul önerisi. Son yanıt en fazla 80 kelime.
 ```

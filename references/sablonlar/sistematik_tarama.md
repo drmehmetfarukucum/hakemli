@@ -10,14 +10,14 @@
 | Adım | Kim | Çıktı |
 |---|---|---|
 | 1. Protokol | Ajan taslak yazar, kullanıcı onaylar | `protokol.md` (PRISMA-P maddeleriyle) |
-| 2. Arama | Ajan; ücretli veri tabanında kullanıcı | `arama_gunlugu.md`, `ham/<veritabanı>.ris` veya `.csv` (betik `.nbib`, `.enw`, `.bib` ile Web of Science düz metnini de sayar) |
+| 2. Arama | Ajan; ücretli veri tabanında kullanıcı | `arama_gunlugu.md`, `ham/<veritabanı>.ris` veya `.csv` (betik `.nbib`, `.enw`, `.bib` ile Web of Science düz metnini de sayar); veri tabanı dışından bulunanlar `diger_kayitlar.csv` |
 | 3. Tekilleştirme | Betik | `kayitlar.csv` (tekil), `tekillestirme.md` (kaç kayıt düştü, hangi kurala göre), varsa `tarama_oncesi_cikarilan.csv` |
-| 4. Başlık–özet elemesi | İki ajan, sonra uzlaşma; kullanıcı rastgele bir örneklemi ayrıca eler | `eleme_baslik_ozet.csv` |
+| 4. Başlık–özet elemesi | İki ajan (200'den çok kayıtta her parçaya ayrı iki ajan), sonra uzlaşma; kullanıcı rastgele bir örneklemi ayrıca eler | `eleme_baslik_ozet.csv` |
 | 5. Tam metinleri bulma | Ajan; ücretli erişimde kullanıcı | `tam_metin/<kayit_id>.pdf` |
 | 6. Tam metin elemesi | İki ajan, sonra uzlaşma; son karar kullanıcının | `eleme_tam_metin.csv` (dışlama gerekçeli) |
 | 7. Veri çıkarma ve yanlılık riski | İki ajan, sonra uzlaşma | `veri_cikarma.csv`, `yanlilik_riski.csv` |
 | 8. Sayılar | Betik | `prisma_sayilari.md` |
-| 9. Sentez | Yazar; meta-analizde kod ve veri | `analiz/` (kod, veri, çıktı), yöntem denetçisi yeniden çalıştırır |
+| 9. Sentez | Yazar; meta-analizde kod ve veri | `analiz/` (kod, veri, çıktı); yöntem denetçisi yeniden çalıştırır ve ana sonuçları kendi koduyla hesaplar |
 
 ## Doldurulacaklar
 
@@ -28,6 +28,8 @@
 | `{{VERITABANLARI}}` | PubMed/MEDLINE, Embase, Web of Science, Scopus, Cochrane, TR Dizin … ve erişim yolu. |
 | `{{ARAC}}` | Yanlılık riski aracı: RoB 2, ROBINS-I, Newcastle–Ottawa, JBI. |
 | `{{A_VEYA_B}}` | `A` veya `B`; iki ajan birbirinin harfini ve dosyasını bilmez. |
+| `{{KAYIT_DOSYASI}}` | `kayitlar.csv`; kayıtlar bölündüyse ajanın parçası (`parca/kayitlar_001.csv`). |
+| `{{PARCA}}` | Kayıtlar bölünmediyse boş; bölündüyse parçanın numarası (`_001`); sonradan eklenen kayıtlarda `_ek1`. |
 | `{{ASAMA}}`, `{{ASAMA_TALIMATI}}` | `baslik_ozet` veya `tam_metin`; talimat metinleri eleme brifinin altındadır. |
 
 ## Arama brifi
@@ -38,7 +40,37 @@ Sen "{{BASLIK}}" çalışmasının arama ajanısın. Soru: {{SORU}}. Ölçütler
 1. Her veri tabanı için arama dizisini yaz (kontrollü sözcükler, ör. MeSH, ve serbest sözcükler; alan etiketleri). Diziyi `research_notes/sistematik/arama_gunlugu.md`'ye tam metniyle, tarih, filtre ve sonuç sayısıyla yaz.
 2. Erişebildiğin veri tabanında aramayı çalıştır, sonuçları `ham/` altına RIS veya CSV olarak kaydet. PubMed eklentisi yoksa E-utilities (esearch, efetch) kullanılabilir. Ücretli veri tabanı için diziyi hazırla, aramayı kullanıcının yapacağını ve dosyayı nereye koyacağını yaz.
 3. Sonuç sayısını uydurma; çalıştıramadığın aramaya sayı yazma.
+4. Veri tabanı dışından bulduğun kayıtları (kaynakça taraması, web sitesi, kurum, uzman önerisi) `ham/` klasörüne ve `kayitlar.csv`'ye koyma; `diger_kayitlar.csv`'ye yaz (kayit_id, yol, başlık, yıl, DOI, PMID; kayit_id `D1`, `D2` …). `kayitlar.csv`'de zaten bulunan eseri yeniden yazma. Nereye, hangi tarihte baktığını arama günlüğüne ekle.
 Son yanıtın en fazla 100 kelime: veri tabanı başına sayı ve kullanıcıdan beklenenler.
+```
+
+**Veri tabanı dışından bulunan kayıtlar** başlık–özet elemesine girmez; iki ajanın tam metin elemesine doğrudan girer ve PRISMA 2020 akış şemasında "diğer yöntemler" sütununda gösterilir. Kaynakça taraması, dahil edilen raporlar belli olunca yapılır; oradan gelen kayıtlar tam metin elemesine ek dosyayla girer (`eleme_tam_metin_A_ek1.csv` ve `_B_ek1.csv`). Aynı eser iki listede birden bulunmaz: DOI veya PMID aynıysa sayım betiği durur, yalnız başlık ve yıl aynıysa uyarır ve kayda elle bakılır. Sayı, veri tabanlarında çıkmamış kayıtları gösterir; Yöntem'de böyle anlatılır.
+
+## Kayıtları bölme (200'den çok kayıtta)
+
+Uzun bir listede ajanın bağlamı dolabilir ve son kayıtlar ilkler kadar dikkatli okunmayabilir. Kayıt sayısı 200'ü aşarsa `kayitlar.csv` 100–200 kayıtlık parçalara bölünür (öneri: 150; özetler uzunsa daha az). Her parçayı temiz bağlamlı iki yeni ajan eler ve kendi dosyasına yazar (`eleme_baslik_ozet_A_001.csv`). Birleştirme betiği parçaları toplar; eksik kalan veya iki parçada birden bulunan kayıtta durur. Parçalar dalgalar hâlinde başlatılır ve her dalgadan önce kotaya bakılır (protokol § 10).
+
+```python
+# research_notes/sistematik/ altında çalıştır: python3 -I parcala.py 150
+import csv, pathlib, sys
+boy = sys.argv[1] if len(sys.argv) > 1 else "150"
+if not boy.isdecimal() or int(boy) < 1:
+    sys.exit(f"HATA: parça büyüklüğü pozitif bir tam sayı olmalı: {boy!r}")
+boy = int(boy)
+with open("kayitlar.csv", encoding="utf-8-sig", newline="") as f:
+    satirlar = [s for s in csv.reader(f) if any(s)]
+baslik, kayitlar = satirlar[:1], satirlar[1:]
+if not kayitlar:
+    sys.exit("HATA: kayitlar.csv içinde kayıt yok")
+klasor = pathlib.Path("parca")
+klasor.mkdir(exist_ok=True)
+if any(klasor.glob("kayitlar_*.csv")):
+    sys.exit("HATA: parca/ klasöründe önceki bölmeden kalan dosyalar var; önce onları arşivleyin")
+bolum = [kayitlar[i:i + boy] for i in range(0, len(kayitlar), boy)]
+for n, parca in enumerate(bolum, 1):
+    with open(klasor / f"kayitlar_{n:03d}.csv", "w", encoding="utf-8", newline="") as f:
+        csv.writer(f).writerows(baslik + parca)
+print(f"{len(kayitlar)} kayıt · {len(bolum)} parça")
 ```
 
 ## Eleme brifi (iki ajana ayrı ayrı)
@@ -49,13 +81,13 @@ Sen bağımsız bir eleme değerlendiricisisin (değerlendirici {{A_VEYA_B}}). �
 Ölçütler: {{OLCUTLER}}.
 {{ASAMA_TALIMATI}}
 Dışla kararının gerekçesi tektir: ölçütleri sırayla sına, takıldığı ilk ölçütü yaz.
-Çıktı: `research_notes/sistematik/eleme_{{ASAMA}}_{{A_VEYA_B}}.csv` (kayit_id, karar, gerekce). Kayıt başına bir satır; başka satır ekleme. Başka dosyaya yazma.
+Çıktı: `research_notes/sistematik/eleme_{{ASAMA}}_{{A_VEYA_B}}{{PARCA}}.csv` (kayit_id, karar, gerekce). Kayıt başına bir satır; başka satır ekleme. Başka dosyaya yazma.
 Son yanıtın en fazla 60 kelime: toplam kayıt ve her karardan kaç tane.
 ```
 
 Aşama talimatları:
-- **`baslik_ozet`:** "Kayıtlar: `research_notes/sistematik/kayitlar.csv` (kayit_id, başlık, özet, yıl, DOI, PMID). Her kayıt için karar ver: dahil / dışla / belirsiz. Emin olmadığını dışlama, `belirsiz` yaz; tam metin aşamasında bakılır."
-- **`tam_metin`:** "Kayıtlar: `eleme_baslik_ozet.csv`'de `uzlasma` değeri dahil veya belirsiz olanlar. Her birinin metni `research_notes/sistematik/tam_metin/<kayit_id>.pdf`. Metnin kendisini oku, özetten karar verme. Karar: dahil / dışla; karar veremiyorsan `belirsiz` yaz ve nedenini belirt. Metni klasörde yoksa `ulaşılamadı` yaz; bu bir dışlama değildir."
+- **`baslik_ozet`:** "Kayıtlar: `research_notes/sistematik/{{KAYIT_DOSYASI}}` (kayit_id, başlık, özet, yıl, DOI, PMID). Her kayıt için karar ver: dahil / dışla / belirsiz. Emin olmadığını dışlama, `belirsiz` yaz; tam metin aşamasında bakılır."
+- **`tam_metin`:** "Kayıtlar: `eleme_baslik_ozet.csv`'de `uzlasma` değeri dahil veya belirsiz olanlar ve varsa `diger_kayitlar.csv`'dekilerin hepsi; orkestratör sana bir liste verdiyse yalnız o listedekiler. Her birinin metni `research_notes/sistematik/tam_metin/<kayit_id>.pdf`. Metnin kendisini oku, özetten karar verme. Karar: dahil / dışla; karar veremiyorsan `belirsiz` yaz ve nedenini belirt. Metni klasörde yoksa `ulaşılamadı` yaz; bu bir dışlama değildir."
 
 **Uzlaşma:** Orkestratör iki dosyayı aşağıdaki betikle birleştirir. Uyuşan kararlar doğrudan geçer. Uyuşmayanları (ve tam metin aşamasında `belirsiz` kalanları) üçüncü bir ajan aynı brifle karara bağlar; sonuç `eleme_<aşama>_uzlasma.csv` dosyasına (kayit_id, karar, gerekce) yazılır ve betik yeniden çalıştırılır.
 
@@ -74,9 +106,26 @@ def oku(ad, zorunlu=True):
     if len(sonuc) != len(satirlar):
         sys.exit(f"HATA: {ad} dosyasında aynı kayıt için birden çok satır var")
     return sonuc
-A, B = oku(f"eleme_{asama}_A.csv"), oku(f"eleme_{asama}_B.csv")
+def ajan_kararlari(harf):   # tek dosya (…_A.csv), parçalar (…_A_001.csv) veya sonradan eklenenler (…_A_ek1.csv)
+    ana = pathlib.Path(f"eleme_{asama}_{harf}.csv")
+    dosyalar = ([ana] if ana.exists() else []) + sorted(pathlib.Path(".").glob(f"eleme_{asama}_{harf}_*.csv"))
+    if not dosyalar:
+        sys.exit(f"HATA: {ana} ve parçaları bulunamadı")
+    sonuc = {}
+    for p in dosyalar:
+        parca = oku(p)
+        ortak = sorted(set(parca) & set(sonuc))
+        if ortak:
+            sys.exit(f"HATA: {p} içindeki {len(ortak)} kayıt başka bir dosyada da var (birden çok karar): {ortak[:10]}")
+        sonuc.update(parca)
+    return sonuc
+A, B = ajan_kararlari("A"), ajan_kararlari("B")
 if set(A) != set(B):
     sys.exit(f"HATA: iki dosyadaki kayıtlar farklı: {sorted(set(A) ^ set(B))}")
+if asama == "baslik_ozet" and pathlib.Path("kayitlar.csv").exists():   # iki ajanda da atlanan parça
+    fark = sorted(set(oku("kayitlar.csv")) ^ set(A))
+    if fark:
+        sys.exit(f"HATA: elenen kayıtlar kayitlar.csv ile uyuşmuyor; {len(fark)} kayıt farklı: {fark[:10]}")
 gecerli = {"dahil", "dışla", "belirsiz"} | ({"ulaşılamadı"} if asama == "tam_metin" else set())
 U = oku(f"eleme_{asama}_uzlasma.csv", zorunlu=False)     # iki ajanın uyuşmadığı kayıtlar
 K = oku(f"eleme_{asama}_kullanici.csv", zorunlu=False)   # kullanıcının kendi kararları; her zaman geçerlidir
@@ -167,17 +216,36 @@ for p in sorted(pathlib.Path("ham").iterdir()):
         dur(ham[p.name] or not metin.strip(), f"ham/{p.name} dolu ama içinde tanınan kayıt yok; dosyayı RIS veya CSV olarak yeniden dışa aktarın")
     else:
         print(f"UYARI: ham/{p.name} sayılmadı (tanınmayan uzantı)")
-tekil = set(tek(oku("kayitlar.csv"), "kayitlar.csv"))
+kayitlar = tek(oku("kayitlar.csv"), "kayitlar.csv")
+tekil = set(kayitlar)
+# Veri tabanı dışından bulunanlar (varsa): başlık–özet elemesine girmez, akış şemasında ayrı sütundadır.
+diger = tek(oku("diger_kayitlar.csv"), "diger_kayitlar.csv") if pathlib.Path("diger_kayitlar.csv").exists() else {}
+def eser(s):
+    deger = {a.strip().lower(): v.strip().lower() for a, v in s.items() if a and isinstance(v, str)}
+    return {(a, re.sub(r"^(https?://(dx\.)?doi\.org/|doi:\s*)", "", deger[a])) for a in ("doi", "pmid") if deger.get(a)}
+def ad_yil(s):   # DOI ve PMID yoksa: harf ve rakam dışı işaretler atılmış başlık ile yıl
+    deger = {a.strip().lower(): v for a, v in s.items() if a and isinstance(v, str)}
+    ad = re.sub(r"[\W_]+", "", (deger.get("başlık") or deger.get("title") or "").lower())
+    return (ad, (deger.get("yıl") or deger.get("year") or "").strip()) if ad else None
+gorulen, adlar, benzer = {x for s in kayitlar.values() for x in eser(s)}, {ad_yil(s): k for k, s in kayitlar.items() if ad_yil(s)}, []
+for k, s in diger.items():
+    dur(k not in tekil and not eser(s) & gorulen, f"diger_kayitlar.csv içindeki {k} zaten kayıtlı (kayit_id, DOI veya PMID aynı); aynı eser iki kez sayılmaz")
+    dur((s.get("yol") or "").strip(), f"diger_kayitlar.csv içindeki {k} kaydının yol sütunu boş")
+    gorulen |= eser(s)
+    if ad_yil(s) in adlar:
+        benzer.append(f"{k} ({adlar[ad_yil(s)]})")
+    elif ad_yil(s):
+        adlar[ad_yil(s)] = k
 ozet = tek(oku("eleme_baslik_ozet.csv"), "eleme_baslik_ozet.csv")
 tam = tek(oku("eleme_tam_metin.csv"), "eleme_tam_metin.csv")
 bo, tm = ({k: s["uzlasma"] for k, s in x.items()} for x in (ozet, tam))
 once = Counter(s["neden"].strip() or "NEDEN YOK" for s in oku("tarama_oncesi_cikarilan.csv")) if pathlib.Path("tarama_oncesi_cikarilan.csv").exists() else Counter()
 dur(set(bo) == tekil, f"başlık–özet dosyası kayitlar.csv ile uyuşmuyor: {sorted(set(bo) ^ tekil)}")
 dur(set(bo.values()) <= {"dahil", "dışla", "belirsiz"}, "başlık–özet dosyasında uzlasma sütunu boş veya geçersiz satır var")
-aranan = {k for k, v in bo.items() if v != "dışla"}
-dur(set(tm) == aranan, f"tam metin dosyası başlık–özetten geçenlerle uyuşmuyor: {sorted(set(tm) ^ aranan)}")
+aranan = {k for k, v in bo.items() if v != "dışla"} | set(diger)
+dur(set(tm) == aranan, "tam metin dosyası başlık–özetten geçenlerle" + (" ve diger_kayitlar.csv ile" if diger else "") + f" uyuşmuyor: {sorted(set(tm) ^ aranan)}")
 dur(set(tm.values()) <= {"dahil", "dışla", "ulaşılamadı"}, "tam metin dosyasında karara bağlanmamış satır var")
-b, t = Counter(bo.values()), Counter(tm.values())
+b = Counter(bo.values())
 yinelenen = sum(ham.values()) - len(tekil) - sum(once.values())
 dur(yinelenen >= 0, "tekil ve tarama öncesi çıkarılan kayıtların toplamı ham kayıttan fazla; ham/ klasörü veya tarama_oncesi_cikarilan.csv eksik ya da yanlış")
 veri = oku("veri_cikarma.csv") if pathlib.Path("veri_cikarma.csv").exists() else None   # bir raporun birden çok satırı olabilir
@@ -186,6 +254,13 @@ if veri is not None:
     fark = sorted({s["kayit_id"].strip() for s in veri} ^ dahil)
     dur(not fark, f"veri_cikarma.csv dahil edilen raporlarla uyuşmuyor: {fark}")
     dur(all(s["calisma_id"].strip() for s in veri), "veri_cikarma.csv içinde calisma_id değeri boş satır var")
+def raporlar(kume, on=""):
+    t = Counter(tm[k] for k in kume)
+    print(f"{on}Tam metni aranan rapor: {len(kume)}\n{on}Ulaşılamayan rapor: {t['ulaşılamadı']}\n"
+          f"{on}Tam metni değerlendirilen rapor: {len(kume) - t['ulaşılamadı']}\n{on}Tam metinde dışlanan rapor: {t['dışla']}")
+    for g, n in Counter(tam[k]["gerekce"].strip() or "GEREKÇE YOK" for k in kume if tm[k] == "dışla").most_common():
+        print(f"  - {g}: {n}")
+    return t["dahil"]
 elemeci = Counter(s.get("karar_veren") or "kayıtsız" for s in ozet.values() if s["uzlasma"] == "dışla")
 print("Bulunan kayıt: " + str(sum(ham.values())) + " (" + ", ".join(f"{k}: {v}" for k, v in ham.items()) + ")")
 print(f"Kaldırılan yinelenen kayıt: {yinelenen}")
@@ -193,13 +268,16 @@ if once:
     print(f"Tarama öncesi başka nedenle çıkarılan kayıt: {sum(once.values())} (" + ", ".join(f"{k}: {v}" for k, v in once.items()) + ")")
 print(f"Taranan (tekil) kayıt: {len(tekil)}\n"
       f"Başlık–özette dışlanan: {b['dışla']} (kullanıcı: {elemeci['kullanıcı']}, ajan: {elemeci['ajan']}"
-      + (f", karar vereni kayıtsız: {elemeci['kayıtsız']}" if elemeci["kayıtsız"] else "") + f")\nTam metni aranan rapor: {len(tm)}\nUlaşılamayan rapor: {t['ulaşılamadı']}\n"
-      f"Tam metni değerlendirilen rapor: {len(tm) - t['ulaşılamadı']}\nTam metinde dışlanan rapor: {t['dışla']}")
-for g, n in Counter(s["gerekce"].strip() or "GEREKÇE YOK" for s in tam.values() if s["uzlasma"] == "dışla").most_common():
-    print(f"  - {g}: {n}")
-print(f"Dahil edilen rapor: {t['dahil']}")
+      + (f", karar vereni kayıtsız: {elemeci['kayıtsız']}" if elemeci["kayıtsız"] else "") + ")")
+dahil_vt = raporlar([k for k in tm if k not in diger])
+if diger:
+    print(f"Diğer yöntemlerle bulunan kayıt: {len(diger)} (" + ", ".join(f"{y}: {n}" for y, n in Counter(s["yol"].strip() for s in diger.values()).most_common()) + ")")
+    dahil_dy = raporlar([k for k in tm if k in diger], "Diğer yöntemler · ")
+print(f"Dahil edilen rapor: {dahil_vt + dahil_dy} (veri tabanları: {dahil_vt}, diğer yöntemler: {dahil_dy})" if diger else f"Dahil edilen rapor: {dahil_vt}")
 if veri is not None:
     print(f"Dahil edilen çalışma: {len({s['calisma_id'].strip() for s in veri})}")
+if benzer:
+    print(f"UYARI: diger_kayitlar.csv içinde başlığı ve yılı başka bir kayıtla aynı olan kayıt var; aynı eserse satırı silip yeniden sayın: {', '.join(benzer)}")
 bekleyen = sum(s.get("karar_veren") != "kullanıcı" and s["uzlasma"] != "ulaşılamadı" for s in tam.values())
 if bekleyen:
     print(f"UYARI: tam metin aşamasında son kararı kullanıcının verdiği kayıtlı olmayan rapor: {bekleyen}")

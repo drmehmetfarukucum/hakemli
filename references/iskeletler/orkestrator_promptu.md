@@ -21,7 +21,7 @@ Bu prompt proje tanımını kopyalamaz. Proje tanımı, karar defteri ve yazım 
 
 <!-- Protokolün § 3–§ 9b'sini seçilen moda göre kopyala (komutla: awk '/^## 3\. /{f=1} /^## 10\. /{exit} f' "<skill>/references/protokol.md"). § 2 (Aşama 0) kopyalanmaz: kurulumla biter, sonuçları proje_tanimi.md'dedir.
      - Tam modda: aşamalar aynen.
-     - Hafif modda veya ara düzende: aşamalar aynen, sonra § H'nin tablosu, "düşürülmeyecekler" listesi ve "Hafif moddan tam moda geçiş" paragrafı aynen; tabloda bu projede karşılığı olmayan satırı (ör. sistematik derleme değilse tarama protokolü) silme, yanına "bu projede geçerli değil" yaz.
+     - Hafif modda veya ara düzende: aşamalar aynen, sonra § H'nin tablosu, "düşürülmeyecekler" listesi ve "Ara düzen" ve "Mod değişikliği" paragrafları aynen; tabloda bu projede karşılığı olmayan satırı (ör. sistematik derleme değilse tarama protokolü) silme, yanına "bu projede geçerli değil" yaz.
      - Sistematik taramada § J aynen; özgün veri analizinde § K aynen; makalede ve tez önerisinde § 9b (hakem yanıtı) aynen. Dış araçlara izin verildiyse § L aynen.
      - Her modda § 10'un kota kuralları (ölçüm notları hariç) ve § F'nin "Rapor adları" paragrafı aynen.
      Aşama 7 ("devam et"), § 9a (değişiklik yönetimi) ve § 9b (hakem yanıtı) her modda aynen kalır. -->

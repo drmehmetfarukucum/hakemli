@@ -88,13 +88,14 @@ evals/                        skill'in davranış senaryoları (skill-creator bi
 - **Gerçek proje:** Protokolün ilk sürümleri 72 bin kelimelik, 860 dipnotlu bir hukuk incelemesinde kullanıldı. Word aracı aynı projeyi gerçek Microsoft Word ile 42/42 doğrulamayla üretti.
 - **Pilot:** Aynı görev tanımıyla iki modelin yazdığı birer Giriş, kör kaynak ve alan denetiminden, ayrıca Codex ve Gemini değerlendirmesinden geçti. Akıcı metnin her zaman doğru metin olmadığı burada görüldü; ders protokole yazıldı.
 - **Gözden geçirme:** Skill kendi karar ağacını "grilling" yöntemiyle sorguladı; Codex ve Gemini bağımsız inceleme yaptı; bulgular düzeltildi.
-- **Otomatik testler:** Araçlar 236 testle sınanır: bozuk ve eksik girdiler, çıkış kodları, numaralı, yazar–tarih ve dipnotlu Word üretimi. Testler kurulumla gelmez, deponun [`testler` dalında](https://github.com/drmehmetfarukucum/hakemli/tree/testler) durur.
+- **Otomatik testler:** Araçlar 249 testle sınanır: bozuk ve eksik girdiler, çıkış kodları, numaralı, yazar–tarih ve dipnotlu Word üretimi. Testler kurulumla gelmez, deponun [`testler` dalında](https://github.com/drmehmetfarukucum/hakemli/tree/testler) durur.
 - **Gerçek Word:** Word açıkken ve kapalıyken normal üretim, zaman aşımı ve otomasyon izni reddi gerçek Word ile denendi.
 
 ## Sınırlar
 
-- Skill Claude Code'da (macOS masaüstü uygulaması ve CLI) geliştirildi ve sınandı; başka istemcilerde bazı araçlar olmayabilir, yedekleri protokolün § I bölümündedir.
+- Skill Claude Code'da (macOS masaüstü uygulaması ve CLI) geliştirildi ve sınandı; Windows'ta denenmedi. Başka istemcilerde bazı araçlar olmayabilir, yedekleri protokolün § I bölümündedir.
 - Word ve PDF adımı macOS ve Microsoft Word gerektirir; yoksa Markdown ve `.docx` üretilir.
+- Word aracı tablo ve şekil dizini üretmez; kurumunuz istiyorsa Word'de elle eklemeniz gerekir. Özgeçmiş sayfasını da kendiliğinden eklemez.
 - Künye aracı yalnız DOI ve PMID'si olan künyeleri doğrular; Türkçe dergiler, kitaplar ve mevzuat kaynak denetçisine kalır.
 - Yazar–tarih etiketi künyeden çıkarılır; APA, Vancouver ve kurum yazarı biçimleri dışındaki künyeler için elle etiket gerekir.
 - **Yapay zekâ kullanımının kuralı kuruma ve dergiye göre değişir.** YÖK'ün 2024 tarihli etik rehberi, kullanımın hipotez geliştirme, tartışma, yorumlama ve uygulama aşamalarını içermemesi gerektiğini söyler; yapay zekâ kullanılan bölümlerin yöntemde açıklanmasını da gerekli görür. Skill bunu baştan söyler, kullanımı kaydeder ve teslimde bir beyan taslağı verir. Hangi bölümleri kendiniz yazacağınıza siz karar verirsiniz; metnin sorumluluğu da size aittir.
