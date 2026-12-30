@@ -117,5 +117,24 @@ class AynenKopya(unittest.TestCase):
         self.assertIn("YÖK", c)
 
 
+class ProtokolIciUyum(unittest.TestCase):
+    def test_promptun_adini_verdigi_paragraflar_protokolde_var(self):
+        """İskelet, § H'den kopyalanacak paragrafları adıyla söyler; ad değişirse orkestratör paragrafı bulamaz."""
+        satir = re.search(r"(?m)^ +- Hafif modda veya ara düzende:.*$", PROMPT).group(0)
+        adlar = re.findall(r'"([A-ZÇĞİÖŞÜ][^"]+)"', satir)
+        self.assertGreaterEqual(len(adlar), 2)
+        for ad in adlar:
+            with self.subTest(ad):
+                self.assertRegex(PROTOKOL, r"(?m)^\*\*" + re.escape(ad) + r":\*\*")
+
+    def test_devam_et_ile_verilmeyen_onaylar_iki_yerde_ayni(self):
+        """Varsayılan politikalar proje tanımına kopyalanır, § 9 prompta; ikisi ayrı onay kuralı taşımamalı."""
+        listeler = [re.sub(r" \(§ \w+\)", "", s) for s in re.findall(r"Şunlar için açık onay gerekir: (.*?)\.(?= |$)", PROTOKOL, re.M)]
+        self.assertEqual(len(listeler), 2)
+        self.assertEqual(listeler[0], listeler[1])
+        for s in ("çerçeve notu", "tarama protokolü", "analiz planı", "son metin"):
+            self.assertIn(s, listeler[0])
+
+
 if __name__ == "__main__":
     unittest.main()

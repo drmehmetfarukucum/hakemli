@@ -13,8 +13,8 @@ HAKEMLI_DEPO=<hakemli klasörü> python3 -m unittest discover
 | `test_surec_denetimi.py` | Süreç betiği: çıkış kodları, her denetim için kırmızı veren ve yanlış alarm vermeyen örnekler, `references/iskeletler/` dosyalarıyla uyum |
 | `test_kunye_dogrula.py` | Künye aracı: durumlar, çıkış kodları, önbellek, rapor koruması. Crossref ve PubMed yanıtları taklittir; ağa çıkmaz |
 | `test_word_uretimi.py` | Word üretimi: üç örnek ayardan `.docx`, şekil, eksik bölüm, çıkış kodları. Microsoft Word'ü açmaz |
-| `test_sablon_betikleri.py` | `references/sablonlar/` içindeki kod blokları: eleme birleştirme, PRISMA sayımı, örneklem seçimi; ayrıca denetçi briflerinde birime özgü boş alan kalmaması |
-| `test_yonetim_komutlari.py` | Protokolde ve iskeletlerde verilen kabuk komutları: son okumadan sonra değişen dosyaların listesi, prompta ve proje tanımına aynen kopyalama |
+| `test_sablon_betikleri.py` | `references/sablonlar/` içindeki kod blokları: kayıtları parçalara bölme, eleme birleştirme, PRISMA sayımı (veri tabanı dışından gelenler dahil), örneklem seçimi; ayrıca denetçi briflerinde birime özgü boş alan kalmaması |
+| `test_yonetim_komutlari.py` | Protokolde ve iskeletlerde verilen kabuk komutları: son okumadan sonra değişen dosyaların listesi, prompta ve proje tanımına aynen kopyalama; ayrıca onay listesinin protokolün iki yerinde aynı kalması |
 
 - Testler, araçların `assets/araclar/README.md`'de anlatıldığı gibi davranıp davranmadığına bakar. Metinler, künyeler ve kimlikler kurgusaldır.
 - Her test kendi geçici klasöründe çalışır; depoya dosya bırakmaz.

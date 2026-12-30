@@ -1,4 +1,4 @@
-"""Şablonların içindeki Python betiklerini (eleme birleştirme, PRISMA sayımı, örneklem seçimi) örnek veriyle sınar.
+"""Şablonların içindeki Python betiklerini (kayıtları bölme, eleme birleştirme, PRISMA sayımı, örneklem seçimi) örnek veriyle sınar.
 
 Betikler ayrı dosya değildir; testler onları şablonun kod bloklarından okur. Çalıştırma: python3 -m unittest discover testler
 """
@@ -20,7 +20,10 @@ def bloklar(ad):
     return re.findall(r"(?ms)^```python\n(.*?)^```", (SABLON / ad).read_text(encoding="utf-8"))
 
 
-UZLASTIR, PRISMA = bloklar("sistematik_tarama.md")
+# Betik, ilk satırındaki çalıştırma komutunda geçen adla bulunur.
+_TARAMA = {re.search(r"-I (\w+)\.py", b).group(1): b for b in bloklar("sistematik_tarama.md")}
+UZLASTIR, PRISMA = _TARAMA["uzlastir"], _TARAMA["prisma_say"]
+PARCALA = _TARAMA.get("parcala", "raise SystemExit('parcala.py şablonda yok')")
 (SECIM,) = bloklar("orneklem_denetcisi.md")
 
 
@@ -141,6 +144,84 @@ class Uzlastir(Ortam):
         self.assertIn("geçersiz karar", self.calistir(UZLASTIR, "baslik_ozet")[1])
 
 
+class Parcala(Ortam):
+    BAS = ["kayit_id", "başlık", "özet"]
+
+    def test_boler_ve_parcalar_birlestirilir(self):
+        ozet = 'Amaç: "örnek", virgüllü\niki satırlı özet'
+        self.yaz("kayitlar.csv", self.BAS, [(str(i), f"Başlık {i}", ozet) for i in range(1, 8)])
+        kod, cikti = self.calistir(PARCALA, "3")
+        self.assertEqual(kod, 0, cikti)
+        self.assertIn("7 kayıt · 3 parça", cikti)
+        parcalar = sorted(p.name for p in (self.k / "parca").iterdir())
+        self.assertEqual(parcalar, ["kayitlar_001.csv", "kayitlar_002.csv", "kayitlar_003.csv"])
+        for n, ad in enumerate(parcalar, 1):
+            kayitlar = self.oku("parca/" + ad)
+            self.assertEqual({s["özet"] for s in kayitlar.values()}, {ozet})
+            for harf in "AB":
+                self.yaz(f"eleme_baslik_ozet_{harf}_{n:03d}.csv", ["kayit_id", "karar", "gerekce"], [(k, "dahil", "") for k in kayitlar])
+        kod, cikti = self.calistir(UZLASTIR, "baslik_ozet")
+        self.assertEqual((kod, "Kayıt: 7 " in cikti), (0, True), cikti)
+        self.assertEqual(len(self.oku("eleme_baslik_ozet.csv")), 7)
+
+    def test_eski_parcalarin_ustune_yazmaz(self):
+        self.yaz("kayitlar.csv", self.BAS, [("1", "x", ""), ("2", "y", "")])
+        self.assertEqual(self.calistir(PARCALA, "1")[0], 0)
+        kod, cikti = self.calistir(PARCALA, "2")
+        self.assertEqual((kod, "HATA" in cikti), (1, True), cikti)
+        self.assertEqual(len(self.oku("parca/kayitlar_001.csv")), 1)
+
+    def test_bos_dosya_ve_gecersiz_boy(self):
+        self.yaz("kayitlar.csv", self.BAS, [])
+        self.assertIn("HATA", self.calistir(PARCALA)[1])
+        self.yaz("kayitlar.csv", self.BAS, [("1", "x", "")])
+        for boy in ("0", "-5", "çok"):
+            with self.subTest(boy):
+                self.assertIn("HATA", self.calistir(PARCALA, boy)[1])
+
+
+class ParcaliEleme(Ortam):
+    BAS = ["kayit_id", "karar", "gerekce"]
+
+    def parca(self, harf, no, kayitlar, asama="baslik_ozet"):
+        self.yaz(f"eleme_{asama}_{harf}{no}.csv", self.BAS, [(k, "dahil", "") for k in kayitlar])
+
+    def test_iki_ajanda_da_eksik_parca_durdurur(self):
+        self.yaz("kayitlar.csv", ["kayit_id"], [("1",), ("2",), ("3",)])
+        for harf in "AB":
+            self.parca(harf, "_001", "12")
+        kod, cikti = self.calistir(UZLASTIR, "baslik_ozet")
+        self.assertEqual((kod, "HATA" in cikti, "kayitlar.csv" in cikti, "3" in cikti), (1, True, True, True), cikti)
+        self.assertFalse((self.k / "eleme_baslik_ozet.csv").exists())
+
+    def test_iki_parcada_ayni_kayit_durdurur(self):
+        for harf in "AB":
+            self.parca(harf, "_001", "12")
+        self.parca("A", "_002", "23")
+        self.parca("B", "_002", "3")
+        kod, cikti = self.calistir(UZLASTIR, "baslik_ozet")
+        self.assertEqual((kod, "birden çok" in cikti, "2" in cikti), (1, True, True), cikti)
+
+    def test_eski_butun_dosya_parcalarla_karismaz(self):
+        for harf in "AB":
+            self.parca(harf, "", "12")
+            self.parca(harf, "_001", "12")
+        self.assertIn("HATA", self.calistir(UZLASTIR, "baslik_ozet")[1])
+
+    def test_sonradan_eklenen_kayitlar_ana_dosyaya_eklenir(self):
+        for harf in "AB":
+            self.parca(harf, "", "12", "tam_metin")
+            self.parca(harf, "_ek1", ["D1"], "tam_metin")
+        kod, cikti = self.calistir(UZLASTIR, "tam_metin")
+        self.assertEqual(kod, 0, cikti)
+        self.assertEqual(set(self.oku("eleme_tam_metin.csv")), {"1", "2", "D1"})
+
+    def test_ajan_dosyasi_yoksa_soylenir(self):
+        self.parca("A", "", "1")
+        kod, cikti = self.calistir(UZLASTIR, "baslik_ozet")
+        self.assertEqual((kod, "HATA: eleme_baslik_ozet_B.csv" in cikti), (1, True), cikti)
+
+
 class Prisma(Ortam):
     def setUp(self):
         super().setUp()
@@ -212,6 +293,53 @@ class Prisma(Ortam):
         self.assertIn("Tarama öncesi başka nedenle çıkarılan kayıt: 1 (dil: 1)", cikti.splitlines())
         self.yaz("tarama_oncesi_cikarilan.csv", ["kayit", "neden"], [(str(i), "dil") for i in range(3)])
         self.assertIn("HATA", self.sayim()[1])
+
+    DIGER = ["kayit_id", "yol", "başlık", "yıl", "DOI", "PMID"]
+
+    def test_diger_yontemlerle_bulunanlar_ayri_sutunda(self):
+        self.yaz("diger_kayitlar.csv", self.DIGER, [("D1", "kaynakça taraması", "x", "2020", "10.1/a", ""), ("D2", "kaynakça taraması", "y", "", "", ""),
+                                                     ("D3", "web sitesi", "z", "", "", "77")])
+        self.tm.update({"D1": ("dahil", ""), "D2": ("dışla", "tasarım"), "D3": ("ulaşılamadı", "")})
+        self.yaz("veri_cikarma.csv", ["kayit_id", "calisma_id"], [("1", "c1"), ("2", "c1"), ("D1", "c2")])
+        kod, cikti = self.sayim()
+        self.assertEqual(kod, 0, cikti)
+        for satir in ("Bulunan kayıt: 8 (a.ris: 4, b.nbib: 2, c.csv: 2)", "Kaldırılan yinelenen kayıt: 2", "Taranan (tekil) kayıt: 6",
+                      "Tam metni aranan rapor: 4", "Ulaşılamayan rapor: 1", "Tam metni değerlendirilen rapor: 3", "Tam metinde dışlanan rapor: 1",
+                      "Diğer yöntemlerle bulunan kayıt: 3 (kaynakça taraması: 2, web sitesi: 1)", "Diğer yöntemler · Tam metni aranan rapor: 3",
+                      "Diğer yöntemler · Ulaşılamayan rapor: 1", "Diğer yöntemler · Tam metni değerlendirilen rapor: 2",
+                      "Diğer yöntemler · Tam metinde dışlanan rapor: 1", "  - sonlanım: 1", "  - tasarım: 1",
+                      "Dahil edilen rapor: 3 (veri tabanları: 2, diğer yöntemler: 1)", "Dahil edilen çalışma: 2"):
+            self.assertIn(satir, cikti.splitlines())
+
+    def test_kimliksiz_ayni_eser_uyari_verir(self):
+        self.yaz("kayitlar.csv", ["kayit_id", "başlık", "yıl"], [("1", "Vardiya ve Tükenmişlik: Bir Çalışma", "2020"), *((str(i), f"Başlık {i}", "2021") for i in range(2, 7))])
+        self.yaz("diger_kayitlar.csv", self.DIGER, [("D1", "kurum", "vardiya ve tükenmişlik – bir çalışma.", "2020", "", ""), ("D2", "kurum", "Başlık 2", "1999", "", ""),
+                                                     ("D3", "kurum", "", "", "", ""), ("D4", "kurum", "", "", "", "")])
+        self.tm.update({k: ("dahil", "") for k in ("D1", "D2", "D3", "D4")})
+        kod, cikti = self.sayim()
+        self.assertEqual(kod, 0, cikti)
+        uyari = [s for s in cikti.splitlines() if "başlığı ve yılı" in s]
+        self.assertEqual(len(uyari), 1, cikti)
+        self.assertRegex(uyari[0], r"^UYARI: .*D1 \(1\)")
+        self.assertNotRegex(uyari[0], r"D[234]")
+
+    def test_diger_yontem_kaydi_yanlissa_durur(self):
+        self.yaz("kayitlar.csv", ["kayit_id", "DOI", "PMID"], [("1", "https://doi.org/10.1/ABC", ""), ("2", "", "55"), *((str(i), "", "") for i in range(3, 7))])
+        for ad, satirlar, aranan in (("aynı DOI", [("D1", "web sitesi", "", "", "10.1/abc", "")], "D1"),
+                                     ("aynı PMID", [("D1", "web sitesi", "", "", "", "55")], "D1"),
+                                     ("kendi içinde aynı DOI", [("D1", "kurum", "", "", "10.2/x", ""), ("D2", "kurum", "", "", "doi: 10.2/X", "")], "D2"),
+                                     ("aynı kimlik", [("1", "web sitesi", "", "", "", "")], "1"),
+                                     ("yolu boş", [("D1", " ", "", "", "", "")], "yol")):
+            with self.subTest(ad):
+                self.yaz("diger_kayitlar.csv", self.DIGER, satirlar)
+                tm = dict(self.tm)
+                self.tm.update({s[0]: ("dahil", "") for s in satirlar})
+                kod, cikti = self.sayim()
+                self.tm = tm
+                self.assertEqual((kod, "HATA" in cikti, "diger_kayitlar.csv" in cikti, aranan in cikti), (1, True, True, True), cikti)
+        self.yaz("diger_kayitlar.csv", self.DIGER, [("D1", "uzman önerisi", "", "", "", "")])       # tam metin elemesinde atlanmış
+        kod, cikti = self.sayim()
+        self.assertEqual((kod, "['D1']" in cikti), (1, True), cikti)
 
     def test_kimlikler_uzlasmazsa_durur(self):
         for ad, satirlar in (("başka raporlar", [("3", "c1"), ("4", "c2"), ("99", "c3")]), ("eksik rapor", [("1", "c1")]),
